@@ -71,4 +71,26 @@ let conf=Math.min(92,Math.round(55+Math.abs(r-50)+Math.abs(e9-e21)*2));
 let tpD=Math.max(atr*3,5),slD=Math.max(atr*2,3);
 let tp=dir=='BUY'?p+tpD:p-tpD,sl=dir=='BUY'?p-slD:p+slD;
 signal.innerHTML='<h2>'+dir+' XAU/USD</h2><p>Confidence: '+conf+'%</p><p>Entry: '+p.toFixed(2)+'</p>'+(dir=='WAIT'?'<p>No clean setup</p>':'<p>TP: '+tp.toFixed(2)+'</p><p>SL: '+sl.toFixed(2)+'</p>')+'<p>RSI: '+r.toFixed(1)+'</p><p>Confirm before trading</p>';
-}catch(e){signal.textContent='Network error'}}</script>
+}catch(e){signal.textContent='Network error'}}</script><script>
+async function td(i){let r=await fetch(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${i}&outputsize=100&apikey=${apiKey}`);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
+function ema(a,p){let k=2/(p+1),e=a[0];for(let x of a)e=x*k+e*(1-k);return e}
+function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}
+checkSignal=async function(){
+let box=document.getElementById('v4box')||document.body.appendChild(document.createElement('div'));box.id='v4box';box.style='position:fixed;left:10px;right:10px;bottom:10px;background:#111;color:#fff;padding:15px;border:2px solid gold;border-radius:12px;z-index:9999;font-size:18px;text-align:center';box.innerHTML='Analyzing GOLD V4 H1+15m+5m...';
+try{
+let[h1,m15,m5]=await Promise.all([td('1h'),td('15min'),td('5min')]);
+let c1=h1.map(x=>x.c),c15=m15.map(x=>x.c),c5=m5.map(x=>x.c),price=c5[c5.length-1];
+let bias=(price>ema(c1,50)?1:-1)+(c15[c15.length-1]>ema(c15,50)?1:-1);
+let dir=bias>0?'BUY':bias<0?'SELL':'WAIT',score=0,reasons=[];
+if(bias!==0){score+=35;reasons.push('H1+15m trend '+dir)}
+let r=rsi(c5);if(dir=='BUY'&&r>45&&r<68){score+=15;reasons.push('RSI '+r.toFixed(0))}if(dir=='SELL'&&r>32&&r<55){score+=15;reasons.push('RSI '+r.toFixed(0))}
+let hi=Math.max(...m5.slice(-21,-1).map(x=>x.h)),lo=Math.min(...m5.slice(-21,-1).map(x=>x.l));
+if(dir=='BUY'&&(price-lo)/price<0.0015){score+=20;reasons.push('Near support '+lo.toFixed(2))}if(dir=='SELL'&&(hi-price)/price<0.0015){score+=20;reasons.push('Near resistance '+hi.toFixed(2))}
+let a=m5[m5.length-3],b=m5[m5.length-2];
+if(dir=='BUY'&&b.c>b.o&&a.c<a.o&&b.c>a.o){score+=20;reasons.push('Bullish engulfing')}if(dir=='SELL'&&b.c<b.o&&a.c>a.o&&b.c<a.o){score+=20;reasons.push('Bearish engulfing')}
+if(Math.abs(price-ema(c5,20))/price<0.001){score+=10;reasons.push('Pullback to EMA20')}
+let final=score>=75?dir:'WAIT';
+box.innerHTML=`<b style="font-size:28px;color:${final=='BUY'?'lime':final=='SELL'?'red':'gold'}">${final} GOLD</b><br>Score: ${score}%<br>Price: ${price.toFixed(2)}<br><small>${reasons.join(' • ')||'No confluence'}</small>`;
+}catch(e){box.innerHTML='Error: '+e}
+}
+</script>
