@@ -8,7 +8,6 @@ h1{color:#f5c542}.card{background:#151c2e;padding:18px;border-radius:16px;margin
 button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:#f5c542;font-weight:bold}
 input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 .hide{display:none}.big{font-size:32px;font-weight:bold;color:#f5c542}
-.buy{color:#00e676}.sell{color:#ff5252}
 </style></head><body>
 <div id="lock"><h1>WORLD OF FLEX V2 SIGNAL</h1><p>GIPS GOLD</p>
 <div class="card"><h2>Enter License Key</h2>
@@ -33,64 +32,33 @@ input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 <script>
 function unlock(){if(key.value.trim()=='WOF-ADMIN-2026'){lock.classList.add('hide');app.classList.remove('hide')}else msg.textContent='Wrong key'}
 function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings')}
-function tick(){let n=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));clock.textContent=n.toLocaleTimeString('en-ZA');let m=n.getHours()*60+n.getMinutes();session.textContent=m>=600&&m<780?'LONDON SESSION':m>=780&&m<1020?'NEW YORK SESSION':'MARKET QUIET'}
+function nyNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}))}
+function marketOpen(){let n=nyNow(),d=n.getDay(),m=n.getHours()*60+n.getMinutes();if(d==6)return false;if(d==0&&m<1080)return false;if(d==5&&m>=1020)return false;return true}
+function tick(){let n=nyNow();clock.textContent=n.toLocaleTimeString('en-ZA');let m=n.getHours()*60+n.getMinutes();session.textContent=!marketOpen()?'🔴 MARKET CLOSED':m>=600&&m<780?'LONDON SESSION':m>=780&&m<1020?'NEW YORK SESSION':'MARKET QUIET'}
 setInterval(tick,1000);tick();
-function ema(a,p){let k=2/(p+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
-function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
-async function checkSignal(){
-let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
-signal.textContent='Analyzing gold...';
-try{
-let u='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(symbol.value)+'&interval=5min&outputsize=50&apikey='+k;
-let d=await(await fetch(u)).json();
-if(!d.values){signal.textContent=d.message||'API error';return}
-let v=d.values.reverse(),c=v.map(x=>+x.close),p=c[c.length-1];
-let e9=ema(c.slice(-30),9),e21=ema(c.slice(-30),21),r=rsi(c);
-let atr=v.slice(-14).reduce((s,x)=>s+(+x.high-+x.low),0)/14;
-price.textContent='$'+p.toFixed(2);status.textContent='Connected';
-let dir='WAIT';if(e9>e21&&r>52&&r<72)dir='BUY';if(e9<e21&&r<48&&r>28)dir='SELL';
-let tp=dir=='BUY'?p+atr*1.5:p-atr*1.5,sl=dir=='BUY'?p-atr:p+atr;
-signal.innerHTML='<h2>'+dir+' XAU/USD</h2><p>Entry: '+p.toFixed(2)+'</p>'+(dir=='WAIT'?'<p>No clean setup</p>':'<p>TP: '+tp.toFixed(2)+'</p><p>SL: '+sl.toFixed(2)+'</p>')+'<p>RSI: '+r.toFixed(1)+'</p>';
-}catch(e){signal.textContent='Network error'}}
-async function connectAPI(){let k=apiKey.value.trim();if(!k)return;localStorage.setItem('tdKey',k);await checkSignal();apiMsg.textContent=status.textContent}
-apiKey.value=localStorage.getItem('tdKey')||'';
-</script></body></html>
-<script>async function checkSignal(){
-let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
-signal.textContent='Analyzing gold V3...';
-try{
-let u='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(symbol.value)+'&interval=5min&outputsize=50&apikey='+k;
-let d=await(await fetch(u)).json();
-if(!d.values){signal.textContent=d.message||'API error';return}
-let v=d.values.reverse(),c=v.map(x=>+x.close),p=c[c.length-1];
-let e9=ema(c.slice(-30),9),e21=ema(c.slice(-30),21),r=rsi(c);
-let atr=v.slice(-14).reduce((s,x)=>s+(+x.high-+x.low),0)/14;
-price.textContent='$'+p.toFixed(2);status.textContent='Connected V3';
-let dir='WAIT';if(e9>e21&&r>52&&r<72)dir='BUY';if(e9<e21&&r<48&&r>28)dir='SELL';
-let conf=Math.min(92,Math.round(55+Math.abs(r-50)+Math.abs(e9-e21)*2));
-let tpD=Math.max(atr*3,5),slD=Math.max(atr*2,3);
-let tp=dir=='BUY'?p+tpD:p-tpD,sl=dir=='BUY'?p-slD:p+slD;
-signal.innerHTML='<h2>'+dir+' XAU/USD</h2><p>Confidence: '+conf+'%</p><p>Entry: '+p.toFixed(2)+'</p>'+(dir=='WAIT'?'<p>No clean setup</p>':'<p>TP: '+tp.toFixed(2)+'</p><p>SL: '+sl.toFixed(2)+'</p>')+'<p>RSI: '+r.toFixed(1)+'</p><p>Confirm before trading</p>';
-}catch(e){signal.textContent='Network error'}}</script><script>
-apiKey=localStorage.getItem('tdKey');async function td(i){let r=await fetch(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${i}&outputsize=100&apikey=${apiKey}`);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
 function ema(a,p){let k=2/(p+1),e=a[0];for(let x of a)e=x*k+e*(1-k);return e}
 function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}
-checkSignal=async function(){
-let box=document.getElementById('v4box')||document.body.appendChild(document.createElement('div'));box.id='v4box';box.style='position:fixed;left:10px;right:10px;bottom:10px;background:#111;color:#fff;padding:15px;border:2px solid gold;border-radius:12px;z-index:9999;font-size:18px;text-align:center';box.innerHTML='Analyzing GOLD V4 H1+15m+5m...';
+async function td(i){let k=localStorage.getItem('tdKey');let r=await fetch('https://api.twelvedata.com/time_series?symbol=XAU/USD&interval='+i+'&outputsize=100&apikey='+k);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({t:v.datetime,o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
+async function checkSignal(){
+if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>No signal. Gold opens Sunday 18:00 New York time.</p>';status.textContent='Market Closed';return}
+let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
+signal.textContent='Analyzing GOLD V4 H1+15m+5m...';
 try{
 let[h1,m15,m5]=await Promise.all([td('1h'),td('15min'),td('5min')]);
-let c1=h1.map(x=>x.c),c15=m15.map(x=>x.c),c5=m5.map(x=>x.c),price=c5[c5.length-1];
-let bias=(price>ema(c1,50)?1:-1)+(c15[c15.length-1]>ema(c15,50)?1:-1);
+let c1=h1.map(x=>x.c),c15=m15.map(x=>x.c),c5=m5.map(x=>x.c),p=c5[c5.length-1];
+let bias=(p>ema(c1,50)?1:-1)+(c15[c15.length-1]>ema(c15,50)?1:-1);
 let dir=bias>0?'BUY':bias<0?'SELL':'WAIT',score=0,reasons=[];
 if(bias!==0){score+=35;reasons.push('H1+15m trend '+dir)}
 let r=rsi(c5);if(dir=='BUY'&&r>45&&r<68){score+=15;reasons.push('RSI '+r.toFixed(0))}if(dir=='SELL'&&r>32&&r<55){score+=15;reasons.push('RSI '+r.toFixed(0))}
 let hi=Math.max(...m5.slice(-21,-1).map(x=>x.h)),lo=Math.min(...m5.slice(-21,-1).map(x=>x.l));
-if(dir=='BUY'&&(price-lo)/price<0.0015){score+=20;reasons.push('Near support '+lo.toFixed(2))}if(dir=='SELL'&&(hi-price)/price<0.0015){score+=20;reasons.push('Near resistance '+hi.toFixed(2))}
+if(dir=='BUY'&&(p-lo)/p<0.0015){score+=20;reasons.push('Near support '+lo.toFixed(2))}if(dir=='SELL'&&(hi-p)/p<0.0015){score+=20;reasons.push('Near resistance '+hi.toFixed(2))}
 let a=m5[m5.length-3],b=m5[m5.length-2];
 if(dir=='BUY'&&b.c>b.o&&a.c<a.o&&b.c>a.o){score+=20;reasons.push('Bullish engulfing')}if(dir=='SELL'&&b.c<b.o&&a.c>a.o&&b.c<a.o){score+=20;reasons.push('Bearish engulfing')}
-if(Math.abs(price-ema(c5,20))/price<0.001){score+=10;reasons.push('Pullback to EMA20')}
+if(Math.abs(p-ema(c5,20))/p<0.001){score+=10;reasons.push('Pullback to EMA20')}
 let final=score>=75?dir:'WAIT';
-box.innerHTML=`<b style="font-size:28px;color:${final=='BUY'?'lime':final=='SELL'?'red':'gold'}">${final} GOLD</b><br>Score: ${score}%<br>Price: ${price.toFixed(2)}<br><small>${reasons.join(' • ')||'No confluence'}</small>`;
-}catch(e){box.innerHTML='Error: '+e}
-}
-</script>
+price.textContent='$'+p.toFixed(2);status.textContent='Connected V4';
+signal.innerHTML='<h2>'+final+' GOLD</h2><p>Score: '+score+'%</p><p>Price: '+p.toFixed(2)+'</p><p>'+(reasons.join(' • ')||'No confluence')+'</p><p>Last candle: '+m5[m5.length-1].t+'</p>';
+}catch(e){signal.textContent='Error: '+e}}
+async function connectAPI(){let k=apiKey.value.trim();if(!k)return;localStorage.setItem('tdKey',k);await checkSignal();apiMsg.textContent=status.textContent}
+apiKey.value=localStorage.getItem('tdKey')||'';
+</script></body></html>
