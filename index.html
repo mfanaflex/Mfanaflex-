@@ -72,7 +72,7 @@ let tpD=Math.max(atr*3,5),slD=Math.max(atr*2,3);
 let tp=dir=='BUY'?p+tpD:p-tpD,sl=dir=='BUY'?p-slD:p+slD;
 signal.innerHTML='<h2>'+dir+' XAU/USD</h2><p>Confidence: '+conf+'%</p><p>Entry: '+p.toFixed(2)+'</p>'+(dir=='WAIT'?'<p>No clean setup</p>':'<p>TP: '+tp.toFixed(2)+'</p><p>SL: '+sl.toFixed(2)+'</p>')+'<p>RSI: '+r.toFixed(1)+'</p><p>Confirm before trading</p>';
 }catch(e){signal.textContent='Network error'}}</script><script>
-async function td(i){let r=await fetch(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${i}&outputsize=100&apikey=${apiKey}`);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
+apiKey=localStorage.getItem('tdKey');async function td(i){let r=await fetch(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${i}&outputsize=100&apikey=${apiKey}`);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
 function ema(a,p){let k=2/(p+1),e=a[0];for(let x of a)e=x*k+e*(1-k);return e}
 function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}
 checkSignal=async function(){
