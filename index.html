@@ -15,7 +15,9 @@ input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 <button onclick="unlock()">UNLOCK</button><p id="msg"></p></div></div>
 <div id="app" class="hide"><h1>GIPS GOLD V2</h1>
 <p>Status: <b id="status">Not Connected</b></p>
-<div class="card"><div id="clock" class="big"></div><p id="session"></p></div>
+<div class="card"><p>🇺🇸 NEW YORK</p><div id="clock" class="big"></div>
+<p>🇿🇦 SOUTH AFRICA</p><div id="saClock" class="big"></div>
+<p id="session"></p></div>
 <button onclick="showPage('home')">HOME</button>
 <button onclick="showPage('settings')">SETTINGS</button>
 <div id="home" class="card"><h2>Live Gold Price</h2>
@@ -34,13 +36,13 @@ function unlock(){if(key.value.trim()=='WOF-ADMIN-2026'){lock.classList.add('hid
 function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings')}
 function nyNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}))}
 function marketOpen(){let n=nyNow(),d=n.getDay(),m=n.getHours()*60+n.getMinutes();if(d==6)return false;if(d==0&&m<1080)return false;if(d==5&&m>=1020)return false;return true}
-function tick(){let n=nyNow();clock.textContent=n.toLocaleTimeString('en-ZA');let m=n.getHours()*60+n.getMinutes();session.textContent=!marketOpen()?'🔴 MARKET CLOSED':m>=600&&m<780?'LONDON SESSION':m>=780&&m<1020?'NEW YORK SESSION':'MARKET QUIET'}
+function tick(){let n=nyNow();clock.textContent=n.toLocaleTimeString('en-ZA');saClock.textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:'Africa/Johannesburg'});let m=n.getHours()*60+n.getMinutes();session.textContent=!marketOpen()?'🔴 MARKET CLOSED':m>=600&&m<780?'LONDON SESSION':m>=780&&m<1020?'NEW YORK SESSION':'MARKET QUIET'}
 setInterval(tick,1000);tick();
 function ema(a,p){let k=2/(p+1),e=a[0];for(let x of a)e=x*k+e*(1-k);return e}
 function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}
 async function td(i){let k=localStorage.getItem('tdKey');let r=await fetch('https://api.twelvedata.com/time_series?symbol=XAU/USD&interval='+i+'&outputsize=100&apikey='+k);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({t:v.datetime,o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
 async function checkSignal(){
-if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>No signal. Gold opens Sunday 18:00 New York time.</p>';status.textContent='Market Closed';return}
+if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>No signal. Gold opens Monday 01:00 SA time.</p>';status.textContent='Market Closed';return}
 let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
 signal.textContent='Analyzing GOLD V4 H1+15m+5m...';
 try{
