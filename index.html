@@ -27,4 +27,31 @@ input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 <button onclick="apiBox.classList.toggle('hide')">Connect Your API</button>
 <div id="apiBox" class="hide"><select><option>TwelveData</option></select>
 <input id="symbol" value="XAU/USD">
-<input id="apiKey" type="password"
+<input id="apiKey" type="password" placeholder="Paste TwelveData API Key">
+<button onclick="connectAPI()">CONNECT & SAVE</button><p id="apiMsg"></p>
+</div></div></div>
+<script>
+function unlock(){if(key.value.trim()=='WOF-ADMIN-2026'){lock.classList.add('hide');app.classList.remove('hide')}else msg.textContent='Wrong key'}
+function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings')}
+function tick(){let n=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));clock.textContent=n.toLocaleTimeString('en-ZA');let m=n.getHours()*60+n.getMinutes();session.textContent=m>=600&&m<780?'LONDON SESSION':m>=780&&m<1020?'NEW YORK SESSION':'MARKET QUIET'}
+setInterval(tick,1000);tick();
+function ema(a,p){let k=2/(p+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
+function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
+async function checkSignal(){
+let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
+signal.textContent='Analyzing gold...';
+try{
+let u='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(symbol.value)+'&interval=5min&outputsize=50&apikey='+k;
+let d=await(await fetch(u)).json();
+if(!d.values){signal.textContent=d.message||'API error';return}
+let v=d.values.reverse(),c=v.map(x=>+x.close),p=c[c.length-1];
+let e9=ema(c.slice(-30),9),e21=ema(c.slice(-30),21),r=rsi(c);
+let atr=v.slice(-14).reduce((s,x)=>s+(+x.high-+x.low),0)/14;
+price.textContent='$'+p.toFixed(2);status.textContent='Connected';
+let dir='WAIT';if(e9>e21&&r>52&&r<72)dir='BUY';if(e9<e21&&r<48&&r>28)dir='SELL';
+let tp=dir=='BUY'?p+atr*1.5:p-atr*1.5,sl=dir=='BUY'?p-atr:p+atr;
+signal.innerHTML='<h2>'+dir+' XAU/USD</h2><p>Entry: '+p.toFixed(2)+'</p>'+(dir=='WAIT'?'<p>No clean setup</p>':'<p>TP: '+tp.toFixed(2)+'</p><p>SL: '+sl.toFixed(2)+'</p>')+'<p>RSI: '+r.toFixed(1)+'</p>';
+}catch(e){signal.textContent='Network error'}}
+async function connectAPI(){let k=apiKey.value.trim();if(!k)return;localStorage.setItem('tdKey',k);await checkSignal();apiMsg.textContent=status.textContent}
+apiKey.value=localStorage.getItem('tdKey')||'';
+</script></body></html>
