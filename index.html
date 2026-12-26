@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World of Flex - GIPS Gold</title>
+<style>
+body{font-family:Arial;color:white;padding:16px;text-align:center;min-height:100vh;background:linear-gradient(270deg,#000,#1a1400,#3a2a00,#0b0f19,#000);background-size:600% 600%;animation:moveBg 18s ease infinite}
+@keyframes moveBg{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+h1{color:#f5c542;font-size:36px;letter-spacing:2px;animation:glow 3s ease-in-out infinite}
+@keyframes glow{0%,100%{text-shadow:0 0 5px #f5c542;transform:scale(1)}50%{text-shadow:0 0 25px #ffd700;transform:scale(1.04)}}
+.card{background:rgba(21,28,46,.85);padding:18px;border-radius:16px;margin:14px 0;border:1px solid rgba(245,197,66,.4)}
+button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:linear-gradient(90deg,#b8860b,#f5c542,#ffd700);font-weight:bold;font-size:16px;color:#000}
+input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0;text-align:center}
+.hide{display:none}.big{font-size:30px;font-weight:bold}
+</style></head><body>
+
+<div id="lock">
+<h1>WORLD OF FLEX</h1><p>GIPS GOLD</p>
+<div class="card"><h2>Enter License Key</h2>
+<input id="key" placeholder="WOF-XXXX-XXXX">
+<button onclick="unlock()">UNLOCK</button>
+<p id="msg">Buy license key to access</p></div>
+</div>
+
+<div id="app" class="hide">
+<h1>GIPS GOLD</h1><p>Normal Mode</p>
+<p>Status: <b id="status">Not Connected</b></p>
+<div class="card"><div id="clock" class="big">--:--:--</div><div id="session"></div></div>
+<button onclick="showPage('home')">HOME</button>
+<button onclick="showPage('settings')">SETTINGS</button>
+<div id="home" class="card"><h2>Live Gold Price</h2><div id="price" class="big">--</div>
+<button>CHECK REAL SIGNAL</button><p>Signal brain coming next</p></div>
+<div id="settings" class="card hide"><h2>Settings</h2>
+<button onclick="apiBox.classList.toggle('hide')">Connect Your API</button>
+<div id="apiBox" class="hide"><select><option>TwelveData</option></select>
+<input value="XAU/USD"><input type="password" placeholder="Paste API password here">
+<button>CONNECT</button></div></div>
+</div>
+
+<script>
+function unlock(){
+ if(key.value.trim()==='WOF-ADMIN-2026'){lock.classList.add('hide');app.classList.remove('hide')}
+ else msg.textContent='Access Denied. Wrong license key.';
+}
+function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings')}
+function tick(){
+ let n=new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Johannesburg'}));
+ clock.textContent=n.toLocaleTimeString('en-ZA');
+ let m=n.getHours()*60+n.getMinutes();
+ session.textContent=(m>=600&&m<780)?'LONDON SESSION':(m>=930&&m<1110)?'NEW YORK / GOLDEN WINDOW':'DEAD MARKET - WAIT';
+}
+setInterval(tick,1000);tick();
+</script></body></html>
