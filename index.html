@@ -1,80 +1,30 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8">
+<html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>World of Flex - GIPS Gold</title>
+<title>V2 SIGNAL</title>
 <style>
-body{font-family:Arial;color:white;padding:16px;text-align:center;background:#070b18}
-h1{color:#f5c542;font-size:36px;letter-spacing:2px}
-.card{background:rgba(21,28,46,.9);padding:18px;border-radius:16px;margin:14px 0}
-button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:#f5c542;font-weight:bold;font-size:16px}
+body{font-family:Arial;color:#fff;padding:16px;text-align:center;background:#070b18}
+h1{color:#f5c542}.card{background:#151c2e;padding:18px;border-radius:16px;margin:14px 0}
+button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:#f5c542;font-weight:bold}
 input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 .hide{display:none}.big{font-size:32px;font-weight:bold;color:#f5c542}
+.buy{color:#00e676}.sell{color:#ff5252}
 </style></head><body>
-
-<div id="lock">
-<h1>WORLD OF FLEX</h1><p>GIPS GOLD</p>
+<div id="lock"><h1>WORLD OF FLEX V2 SIGNAL</h1><p>GIPS GOLD</p>
 <div class="card"><h2>Enter License Key</h2>
 <input id="key" placeholder="WOF-XXXX-XXXX">
-<button onclick="unlock()">UNLOCK</button>
-<p id="msg">Buy license key to access</p></div>
-</div>
-
-<div id="app" class="hide">
-<h1>GIPS GOLD</h1><p>Normal Mode</p>
+<button onclick="unlock()">UNLOCK</button><p id="msg"></p></div></div>
+<div id="app" class="hide"><h1>GIPS GOLD V2</h1>
 <p>Status: <b id="status">Not Connected</b></p>
-<div class="card"><div id="clock" class="big">--:--</div><p id="session"></p></div>
+<div class="card"><div id="clock" class="big"></div><p id="session"></p></div>
 <button onclick="showPage('home')">HOME</button>
 <button onclick="showPage('settings')">SETTINGS</button>
-
 <div id="home" class="card"><h2>Live Gold Price</h2>
 <div id="price" class="big">--</div>
-<button onclick="getPrice()">CHECK REAL SIGNAL</button>
-<p id="signal">Signal brain coming next</p></div>
-
+<button onclick="checkSignal()">CHECK REAL SIGNAL</button>
+<div id="signal">Connect API, then check signal</div></div>
 <div id="settings" class="card hide"><h2>Settings</h2>
 <button onclick="apiBox.classList.toggle('hide')">Connect Your API</button>
-<div id="apiBox" class="hide">
-<select><option>TwelveData</option></select>
+<div id="apiBox" class="hide"><select><option>TwelveData</option></select>
 <input id="symbol" value="XAU/USD">
-<input id="apiKey" type="password" placeholder="Paste TwelveData API Key">
-<button onclick="connectAPI()">CONNECT & SAVE</button>
-<p id="apiMsg"></p>
-</div></div>
-</div>
-
-<script>
-function unlock(){
- if(key.value.trim()==='WOF-ADMIN-2026'){lock.classList.add('hide');app.classList.remove('hide');}
- else msg.textContent='Access Denied. Wrong license key';
-}
-function showPage(id){home.classList.toggle('hide',id!=='home');settings.classList.toggle('hide',id!=='settings');}
-function tick(){
- let n=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));
- clock.textContent=n.toLocaleTimeString('en-ZA');
- let m=n.getHours()*60+n.getMinutes();
- session.textContent=(m>=600&&m<780)?'LONDON SESSION':(m>=780&&m<1020)?'NEW YORK SESSION':'MARKET QUIET';
-}
-setInterval(tick,1000);tick();
-
-async function getPrice(){
- let k=localStorage.getItem('tdKey');
- if(!k){signal.textContent='Connect API in Settings first';return;}
- signal.textContent='Loading price...';
- try{
-  let r=await fetch('https://api.twelvedata.com/price?symbol='+encodeURIComponent(symbol.value)+'&apikey='+k);
-  let d=await r.json();
-  if(d.price){price.textContent='$'+Number(d.price).toFixed(2);status.textContent='Connected ✅';signal.textContent='Live price loaded';}
-  else{status.textContent='Not Connected';signal.textContent=d.message||'API error, check key';}
- }catch(e){signal.textContent='Network error, try again';}
-}
-async function connectAPI(){
- let k=apiKey.value.trim();
- if(!k){apiMsg.textContent='Paste API key first';return;}
- localStorage.setItem('tdKey',k);
- apiMsg.textContent='Connecting...';
- await getPrice();
- apiMsg.textContent=status.textContent;
-}
-apiKey.value=localStorage.getItem('tdKey')||'';
-</script></body></html>
+<input id="apiKey" type="password"
