@@ -32,7 +32,7 @@ input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 <button onclick="connectAPI()">CONNECT & SAVE</button><p id="apiMsg"></p>
 </div></div></div>
 <script>
-function unlock(){if(key.value.trim()=='WOF-ADMIN-2026'){lock.classList.add('hide');app.classList.remove('hide')}else msg.textContent='Wrong key'}
+async function unlock(){let e=prompt('Enter your email');if(!e)return;msg.textContent='Checking...';try{let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:'sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e','Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});let ok=await r.json();if(ok===true||key.value.trim()=='WOF-ADMIN-2026'){lock.classList.add('hide');app.classList.remove('hide')}else msg.textContent='Wrong key'}catch(x){msg.textContent='Connection error'}}
 function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings')}
 function nyNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}))}
 function marketOpen(){let n=nyNow(),d=n.getDay(),m=n.getHours()*60+n.getMinutes();if(d==6)return false;if(d==0&&m<1080)return false;if(d==5&&m>=1020)return false;return true}
