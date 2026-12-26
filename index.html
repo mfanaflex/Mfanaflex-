@@ -55,3 +55,20 @@ signal.innerHTML='<h2>'+dir+' XAU/USD</h2><p>Entry: '+p.toFixed(2)+'</p>'+(dir==
 async function connectAPI(){let k=apiKey.value.trim();if(!k)return;localStorage.setItem('tdKey',k);await checkSignal();apiMsg.textContent=status.textContent}
 apiKey.value=localStorage.getItem('tdKey')||'';
 </script></body></html>
+async function checkSignal(){
+let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
+signal.textContent='Analyzing gold V3...';
+try{
+let u='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(symbol.value)+'&interval=5min&outputsize=50&apikey='+k;
+let d=await(await fetch(u)).json();
+if(!d.values){signal.textContent=d.message||'API error';return}
+let v=d.values.reverse(),c=v.map(x=>+x.close),p=c[c.length-1];
+let e9=ema(c.slice(-30),9),e21=ema(c.slice(-30),21),r=rsi(c);
+let atr=v.slice(-14).reduce((s,x)=>s+(+x.high-+x.low),0)/14;
+price.textContent='$'+p.toFixed(2);status.textContent='Connected V3';
+let dir='WAIT';if(e9>e21&&r>52&&r<72)dir='BUY';if(e9<e21&&r<48&&r>28)dir='SELL';
+let conf=Math.min(92,Math.round(55+Math.abs(r-50)+Math.abs(e9-e21)*2));
+let tpD=Math.max(atr*3,5),slD=Math.max(atr*2,3);
+let tp=dir=='BUY'?p+tpD:p-tpD,sl=dir=='BUY'?p-slD:p+slD;
+signal.innerHTML='<h2>'+dir+' XAU/USD</h2><p>Confidence: '+conf+'%</p><p>Entry: '+p.toFixed(2)+'</p>'+(dir=='WAIT'?'<p>No clean setup</p>':'<p>TP: '+tp.toFixed(2)+'</p><p>SL: '+sl.toFixed(2)+'</p>')+'<p>RSI: '+r.toFixed(1)+'</p><p>Confirm before trading</p>';
+}catch(e){signal.textContent='Network error'}}
