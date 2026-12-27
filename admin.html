@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WOF ADMIN</title>
+<style>
+body{font-family:Arial;color:#fff;padding:16px;text-align:center;background:#070b18}
+h1{color:#f5c542}.card{background:#151c2e;padding:18px;border-radius:16px;margin:14px 0;text-align:left}
+button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:#f5c542;font-weight:bold}
+input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
+.big{font-size:24px;font-weight:bold;color:#f5c542;text-align:center}
+</style></head><body>
+<h1>🐺 WOF ADMIN</h1><p>Create License Keys</p>
+<div class="card">
+<input id="admin" type="password" placeholder="Admin password">
+<input id="email" placeholder="Customer email">
+<select id="days"><option value="7">7 Days</option><option value="30" selected>30 Days</option><option value="90">90 Days</option><option value="0">Lifetime</option></select>
+<button onclick="createKey()">CREATE KEY</button>
+<div id="result" class="big"></div>
+<button onclick="copyKey()">COPY KEY</button>
+</div>
+<div class="card"><button onclick="loadKeys()">LOAD ALL KEYS</button><div id="list"></div></div>
+<script>
+const URL='https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/';
+const KEY='sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e';
+let lastKey='';
+async function rpc(fn,body){let r=await fetch(URL+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw d.message||'Error';return d}
+async function createKey(){result.textContent='Creating...';try{lastKey=await rpc('create_license',{p_admin:admin.value,p_email:email.value.trim(),p_days:+days.value});result.textContent=lastKey;loadKeys()}catch(e){result.textContent=e}}
+function copyKey(){if(lastKey){navigator.clipboard.writeText(lastKey);result.textContent=lastKey+' ✓ Copied'}}
+async function loadKeys(){list.innerHTML='Loading...';try{let d=await rpc('list_licenses',{p_admin:admin.value});list.innerHTML=d.map(x=>'<p><b>'+x.license_key+'</b><br>'+x.email+'<br>'+(x.active?'🟢 Active':'🔴 Revoked')+' | '+(x.expires_at?new Date(x.expires_at).toLocaleDateString():'Lifetime')+'<br><button onclick="revoke(\''+x.license_key+'\')">REVOKE</button></p><hr>').join('')||'No keys yet'}catch(e){list.textContent=e}}
+async function revoke(k){try{await rpc('revoke_license',{p_admin:admin.value,p_key:k});loadKeys()}catch(e){alert(e)}}
+</script></body></html>
