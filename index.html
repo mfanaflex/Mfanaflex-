@@ -63,33 +63,38 @@ hr{border:0;border-top:1px solid #155e75;margin:16px 0}
 </div>
 
 <div id="settings" class="card hide"><h2>⚙️ Settings</h2>
-<p style="text-align:center">✅ Connected to World of Flex server<br>No API key needed</p>
+<p style="text-align:center">✅ Connected to World of Flex server<br>🔔 Auto alert ON, checks every 1 minute<br>No API key needed</p>
 <button onclick="showPage('home')">🏠 HOME</button>
 </div></div>
 
 <script>
-const SCAN_URL='https://vtxrocyidksnxptshnkq.supabase.co/functions/v1/scan-ai-v2';
-async function unlock(){let e=prompt('Enter your email');if(!e)return;msg.textContent='Checking...';try{let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:'sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e','Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});let ok=await r.json();if(ok===true){lock.classList.add('hide');app.classList.remove('hide')}else msg.textContent='Wrong key'}catch(x){msg.textContent='Connection error'}}
+const SCAN_URL='https://vtxrocyidksnxptshnkq.supabase.co/functions/v1/scan-ai-v3';
+let lastAlert='';
+async function unlock(){let e=prompt('Enter your email');if(!e)return;msg.textContent='Checking...';try{let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:'sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e','Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});let ok=await r.json();if(ok===true){localStorage.setItem('licenseKey',key.value.trim());localStorage.setItem('licenseEmail',e.trim());lock.classList.add('hide');app.classList.remove('hide');checkSignal()}else msg.textContent='Wrong key'}catch(x){msg.textContent='Connection error'}}
 function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings');window.scrollTo(0,document.body.scrollHeight)}
 function nyNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}))}
 function marketOpen(){let n=nyNow(),d=n.getDay(),m=n.getHours()*60+n.getMinutes();if(d==6)return false;if(d==0&&m<1080)return false;if(d==5&&m>=1020)return false;return true}
 function tick(){let n=nyNow();clock.textContent=n.toLocaleTimeString('en-ZA');saClock.textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:'Africa/Johannesburg'});let m=n.getHours()*60+n.getMinutes();session.textContent=!marketOpen()?'🔴 MARKET CLOSED':m>=600&&m<780?'🟢 LONDON SESSION':m>=780&&m<1020?'🟢 NEW YORK SESSION':'🟡 MARKET QUIET'}
 setInterval(tick,1000);tick();
 function previewChart(){let f=chartFile.files[0];if(!f)return;chartImg.src=URL.createObjectURL(f);chartImg.classList.remove('hide');showPage('home');analyzeChart()}
-async function getScan(){let r=await fetch(SCAN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});let d=await r.json();if(!d.success)throw d.error||'Scan failed';return d}
-async function analyzeChart(){
-chartResult.textContent='Running GIPS GOLD strategy...';
-try{
-let d=await getScan();
+async function getScan(){let r=await fetch(SCAN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({licenseKey:localStorage.getItem('licenseKey')||'',email:localStorage.getItem('licenseEmail')||''})});let d=await r.json();if(!d.success)throw d.error||'Scan failed';return d}
+function alertNow(d){
+let id=d.final+'-'+d.entry;
+if(!d.final.startsWith('ENTER NOW')||id===lastAlert)return;
+lastAlert=id;
+if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);
+try{let ctx=new (window.AudioContext||window.webkitAudioContext)();[0,0.35,0.7].forEach(t=>{let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+0.25)})}catch(e){}
+alert('🔥 '+d.final+'\nEntry '+d.entry+' | SL '+d.sl+' | TP '+d.tp);
+}
+function showResult(d){
 price.textContent='$'+d.livePrice;status.textContent='GIPS GOLD Strategy';
 chartResult.innerHTML='<div class="final"><h2>FINAL: '+d.final+'</h2><p>1) 4H Trend: '+d.dir+'</p><p>2) 15M Zone: '+d.zoneName+'</p><p>3) 5M BOS: '+(d.bos?'YES ✓':'Not yet')+'</p><p>Live Price: '+d.livePrice+'</p><p>Entry: '+Number(d.entry).toFixed(2)+' | SL: '+Number(d.sl).toFixed(2)+' | TP 1:2: '+Number(d.tp).toFixed(2)+'</p></div><h3>⏰ 4H / 15M / 5M</h3>'+d.timeframes.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+x.line+'<br>Support '+Number(x.sup).toFixed(2)+' | Resistance '+Number(x.res).toFixed(2)+'<br>'+x.fvg+'<br>'+x.ob+'</p><hr>').join('');
-}catch(e){chartResult.textContent='Error: '+e}}
+signal.innerHTML='<p>Live Price: '+d.livePrice+'</p><p>'+d.final+'</p>';
+alertNow(d);
+}
+async function analyzeChart(){chartResult.textContent='Running GIPS GOLD strategy...';try{showResult(await getScan())}catch(e){chartResult.textContent='Error: '+e}}
 async function checkSignal(){
 if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>Gold opens Monday 01:00 SA time.</p>';status.textContent='Market Closed';return}
-signal.textContent='Fetching live gold price...';
-try{
-let d=await getScan();
-price.textContent='$'+d.livePrice;status.textContent='GIPS GOLD Strategy';
-signal.innerHTML='<p>Live Price: '+d.livePrice+'</p><p>'+d.final+'</p><p>Tap SCAN, upload 15M screenshot</p>';
-}catch(e){signal.textContent='Error: '+e}}
+try{showResult(await getScan())}catch(e){signal.textContent='Error: '+e}}
+setInterval(()=>{if(!app.classList.contains('hide')&&marketOpen())checkSignal()},60000);
 </script></body></html>
