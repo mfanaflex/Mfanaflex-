@@ -1,38 +1,59 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>V2 SIGNAL</title>
+<title>WORLD OF FLEX V2</title>
 <style>
-body{font-family:Arial;color:#fff;padding:16px;text-align:center;background:#070b18}
-h1{color:#f5c542}.card{background:#151c2e;padding:18px;border-radius:16px;margin:14px 0}
-button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:#f5c542;font-weight:bold}
-input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
-.hide{display:none}.big{font-size:32px;font-weight:bold;color:#f5c542}
-img{width:100%;border-radius:12px;margin:10px 0}
-.final{background:#0b2e1a;border:2px solid #2ecc71;padding:16px;border-radius:14px}
+*{box-sizing:border-box}body{margin:0;font-family:Arial;color:#fff;padding:18px;text-align:center;background:linear-gradient(180deg,#1a1402,#070b18 60%);min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(245,197,66,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(245,197,66,.07) 1px,transparent 1px);background-size:42px 42px;animation:gridMove 8s linear infinite;pointer-events:none}
+body::after{content:"";position:fixed;left:0;right:0;top:18%;height:220px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='220'%3E%3Cpolyline points='0,170 60,140 110,155 170,95 230,120 290,65 350,90 410,40 470,75 530,30 600,55' fill='none' stroke='%23f5c542' stroke-width='4'/%3E%3C/svg%3E") repeat-x;background-size:600px 220px;opacity:.35;animation:chartMove 7s linear infinite;pointer-events:none}
+@keyframes gridMove{from{background-position:0 0}to{background-position:42px 42px}}
+@keyframes chartMove{from{background-position:0 0}to{background-position:-600px 0}}
+body>*{position:relative;z-index:1}
+h1{color:#f5c542;margin:8px 0;font-size:30px;letter-spacing:1px}
+.sub{color:#cbd5e1;margin:0 0 14px}.card{background:rgba(21,28,46,.92);border:1px solid rgba(245,197,66,.35);padding:20px;border-radius:22px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:14px;background:linear-gradient(135deg,#ffe27a,#f5c542,#b8860b);color:#111;font-weight:bold;font-size:15px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nav button{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
+input,select{width:100%;padding:15px;margin:8px 0;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#fff}
+.hide{display:none}.big{font-size:38px;font-weight:bold;color:#f5c542}
+.price{font-size:44px;font-weight:bold;color:#fff}.label{color:#94a3b8;font-size:12px;letter-spacing:2px}
+.clocks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.clockbox{background:#0f172a;border-radius:16px;padding:14px}
+.clockbox .big{font-size:24px}img{width:100%;border-radius:16px;margin:10px 0;border:1px solid #f5c542}
+.upload{border:2px dashed #f5c542;border-radius:18px;padding:16px;margin-top:14px;background:rgba(245,197,66,.06)}
+.final{background:#052e16;border:2px solid #22c55e;padding:18px;border-radius:18px}
+#status{color:#22c55e}#session{color:#f5c542;font-weight:bold}
+hr{border:0;border-top:1px solid #334155;margin:18px 0}
 </style></head><body>
-<div id="lock"><h1>WORLD OF FLEX V2 SIGNAL</h1><p>GIPS GOLD</p>
-<div class="card"><h2>Enter License Key</h2>
+<div id="lock"><h1>👑 WORLD OF FLEX</h1><p class="sub">V2 SIGNAL • GIPS GOLD</p>
+<div class="card"><h2>🔐 Enter License Key</h2>
 <input id="key" placeholder="WOF-XXXX-XXXX">
-<button onclick="unlock()">UNLOCK</button><p id="msg"></p></div></div>
-<div id="app" class="hide"><h1>GIPS GOLD V2</h1>
+<button onclick="unlock()">UNLOCK ACCESS</button><p id="msg"></p></div></div>
+
+<div id="app" class="hide">
+<h1>👑 GIPS GOLD V2</h1><p class="sub">4H Trend • 15M OB/FVG • 5M BOS</p>
 <p>Status: <b id="status">Not Connected</b></p>
-<div class="card"><p>🇺🇸 NEW YORK</p><div id="clock" class="big"></div>
-<p>🇿🇦 SOUTH AFRICA</p><div id="saClock" class="big"></div>
-<p id="session"></p></div>
-<button onclick="showPage('home')">HOME</button>
-<button onclick="showPage('settings')">SETTINGS</button>
-<div id="home" class="card"><h2>Live Gold Price</h2>
-<div id="price" class="big">--</div>
-<button onclick="checkSignal()">CHECK REAL SIGNAL</button>
-<div id="signal">Connect API, then check signal</div>
-<hr><h2>📸 Upload Your 15m Chart Screenshot</h2>
+<div class="card"><div class="clocks">
+<div class="clockbox"><div class="label">🇺🇸 NEW YORK</div><div id="clock" class="big"></div></div>
+<div class="clockbox"><div class="label">🇿🇦 SOUTH AFRICA</div><div id="saClock" class="big"></div></div>
+</div><p id="session"></p></div>
+
+<div class="nav"><button onclick="showPage('home')">🏠 HOME</button>
+<button onclick="showPage('settings')">⚙️ SETTINGS</button></div>
+
+<div id="home" class="card">
+<div class="label">LIVE GOLD PRICE • XAU/USD</div>
+<div id="price" class="price">--</div>
+<button onclick="checkSignal()">⚡ CHECK LIVE PRICE</button>
+<div id="signal">Connect API, then check price</div>
+<div class="upload"><h2>📸 15M Chart Screenshot</h2>
+<p class="sub">Upload clear M15 chart, price scale visible</p>
 <input type="file" id="chartFile" accept="image/*" onchange="previewChart()">
 <img id="chartImg" class="hide">
-<button onclick="analyzeChart()">ANALYZE SCREENSHOT + ALL TIMEFRAMES</button>
+<button onclick="analyzeChart()">🔥 ANALYZE SETUP</button>
 <div id="chartResult">Upload screenshot, then analyze</div></div>
-<div id="settings" class="card hide"><h2>Settings</h2>
-<button onclick="apiBox.classList.toggle('hide')">Connect Your API</button>
+</div>
+
+<div id="settings" class="card hide"><h2>⚙️ Settings</h2>
+<button onclick="apiBox.classList.toggle('hide')">🔌 Connect Your API</button>
 <div id="apiBox" class="hide"><select><option>TwelveData</option></select>
 <input id="symbol" value="XAU/USD">
 <input id="apiKey" type="password" placeholder="Paste TwelveData API Key">
@@ -44,12 +65,11 @@ async function unlock(){let e=prompt('Enter your email');if(!e)return;msg.textCo
 function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings')}
 function nyNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}))}
 function marketOpen(){let n=nyNow(),d=n.getDay(),m=n.getHours()*60+n.getMinutes();if(d==6)return false;if(d==0&&m<1080)return false;if(d==5&&m>=1020)return false;return true}
-function tick(){let n=nyNow();clock.textContent=n.toLocaleTimeString('en-ZA');saClock.textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:'Africa/Johannesburg'});let m=n.getHours()*60+n.getMinutes();session.textContent=!marketOpen()?'🔴 MARKET CLOSED':m>=600&&m<780?'LONDON SESSION':m>=780&&m<1020?'NEW YORK SESSION':'MARKET QUIET'}
+function tick(){let n=nyNow();clock.textContent=n.toLocaleTimeString('en-ZA');saClock.textContent=new Date().toLocaleTimeString('en-ZA',{timeZone:'Africa/Johannesburg'});let m=n.getHours()*60+n.getMinutes();session.textContent=!marketOpen()?'🔴 MARKET CLOSED':m>=600&&m<780?'🟢 LONDON SESSION':m>=780&&m<1020?'🟢 NEW YORK SESSION':'🟡 MARKET QUIET'}
 setInterval(tick,1000);tick();
 function ema(a,p){let k=2/(p+1),e=a[0];for(let x of a)e=x*k+e*(1-k);return e}
-function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}
 async function td(i){let k=localStorage.getItem('tdKey');let r=await fetch('https://api.twelvedata.com/time_series?symbol=XAU/USD&interval='+i+'&outputsize=100&apikey='+k);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({t:v.datetime,o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
-function previewChart(){let f=chartFile.files[0];if(!f)return;chartImg.src=URL.createObjectURL(f);chartImg.classList.remove('hide');chartResult.textContent='Screenshot loaded ✓ Tap ANALYZE'}
+function previewChart(){let f=chartFile.files[0];if(!f)return;chartImg.src=URL.createObjectURL(f);chartImg.classList.remove('hide');chartResult.textContent='Screenshot loaded ✓ Tap ANALYZE SETUP'}
 function tfAnalyze(name,k){
 let c=k.map(x=>x.c),p=c[c.length-1],trend=p>ema(c,50)?'BUY':'SELL';
 let sup=Math.min(...k.slice(-50).map(x=>x.l)),res=Math.max(...k.slice(-50).map(x=>x.h));
@@ -58,8 +78,8 @@ for(let i=k.length-1;i>2;i--){if(k[i].l>k[i-2].h){fvgType='BUY';fvgLow=k[i-2].h;
 let ob='None',obType='',obLow=0,obHigh=0;
 for(let i=k.length-2;i>5;i--){if(k[i].c<k[i].o&&k[i+1].c>k[i].h){obType='BUY';obLow=k[i].l;obHigh=k[i].h;ob='Bullish OB '+obLow.toFixed(2)+'-'+obHigh.toFixed(2);break}if(k[i].c>k[i].o&&k[i+1].c<k[i].l){obType='SELL';obLow=k[i].l;obHigh=k[i].h;ob='Bearish OB '+obLow.toFixed(2)+'-'+obHigh.toFixed(2);break}}
 let n=30,sx=0,sy=0,sxy=0,sxx=0,a=c.slice(-n);a.forEach((y,x)=>{sx+=x;sy+=y;sxy+=x*y;sxx+=x*x});
-let slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),line=slope>0?'Trendline UP ↗':'Trendline DOWN ↘',lineDir=slope>0?'BUY':'SELL';
-return{name,trend,p,sup,res,fvg,ob,line,lineDir,fvgType,fvgLow,fvgHigh,obType,obLow,obHigh}}
+let slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),line=slope>0?'Trendline UP ↗':'Trendline DOWN ↘';
+return{name,trend,p,sup,res,fvg,ob,line,fvgType,fvgLow,fvgHigh,obType,obLow,obHigh}}
 async function geminiAnalyze(){
 let gk=localStorage.getItem('geminiKey');if(!gk)throw 'Add Gemini API Key in Settings first';
 let f=chartFile.files[0];
@@ -80,6 +100,8 @@ let p=r[2].p,dir=r[0].trend,z=r[1];
 let zoneLow=0,zoneHigh=0,zoneName='';
 if(z.obType==dir){zoneLow=z.obLow;zoneHigh=z.obHigh;zoneName=z.ob}
 else if(z.fvgType==dir){zoneLow=z.fvgLow;zoneHigh=z.fvgHigh;zoneName=z.fvg}
+else if(dir=='SELL'){zoneLow=z.res-3;zoneHigh=z.res;zoneName='15M Resistance Zone '+zoneLow.toFixed(2)+'-'+zoneHigh.toFixed(2)}
+else{zoneLow=z.sup;zoneHigh=z.sup+3;zoneName='15M Support Zone '+zoneLow.toFixed(2)+'-'+zoneHigh.toFixed(2)}
 let m5=data[2],last=m5[m5.length-1],prevHigh=Math.max(...m5.slice(-6,-1).map(x=>x.h)),prevLow=Math.min(...m5.slice(-6,-1).map(x=>x.l));
 let bos=dir=='BUY'?last.c>prevHigh:last.c<prevLow;
 let inZone=zoneHigh&&p>=zoneLow-2&&p<=zoneHigh+2;
@@ -93,11 +115,11 @@ chartResult.innerHTML='<div class="final"><h2>FINAL: '+final+'</h2><p>1) 4H Tren
 async function checkSignal(){
 if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>No signal. Gold opens Monday 01:00 SA time.</p>';status.textContent='Market Closed';return}
 let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
-signal.textContent='Analyzing GOLD...';
+signal.textContent='Fetching live gold price...';
 try{
 let m5=await td('5min'),p=m5[m5.length-1].c;
 price.textContent='$'+p.toFixed(2);status.textContent='GIPS GOLD Strategy';
-signal.innerHTML='<h2>Upload 15M Screenshot</h2><p>Live Price: '+p.toFixed(2)+'</p>';
+signal.innerHTML='<p>Live Price: '+p.toFixed(2)+'</p><p>Upload 15M screenshot for setup</p>';
 }catch(e){signal.textContent='Error: '+e}}
 async function connectAPI(){localStorage.setItem('tdKey',apiKey.value.trim());localStorage.setItem('geminiKey',geminiKey.value.trim());apiMsg.textContent='Saved ✓';await checkSignal();apiMsg.textContent=status.textContent+' | Gemini saved ✓'}
 apiKey.value=localStorage.getItem('tdKey')||'';
