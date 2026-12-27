@@ -9,6 +9,7 @@ button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;backgrou
 input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 .hide{display:none}.big{font-size:32px;font-weight:bold;color:#f5c542}
 img{width:100%;border-radius:12px;margin:10px 0}
+.final{background:#0b2e1a;border:2px solid #2ecc71;padding:16px;border-radius:14px}
 </style></head><body>
 <div id="lock"><h1>WORLD OF FLEX V2 SIGNAL</h1><p>GIPS GOLD</p>
 <div class="card"><h2>Enter License Key</h2>
@@ -51,32 +52,46 @@ async function td(i){let k=localStorage.getItem('tdKey');let r=await fetch('http
 function previewChart(){let f=chartFile.files[0];if(!f)return;chartImg.src=URL.createObjectURL(f);chartImg.classList.remove('hide');chartResult.textContent='Screenshot loaded ✓ Tap ANALYZE'}
 function tfAnalyze(name,k){
 let c=k.map(x=>x.c),p=c[c.length-1],trend=p>ema(c,50)?'BUY':'SELL';
-let sup=Math.min(...k.slice(-30).map(x=>x.l)),res=Math.max(...k.slice(-30).map(x=>x.h));
-let fvg='None';for(let i=k.length-1;i>2;i--){if(k[i].l>k[i-2].h){fvg='Bullish FVG '+k[i-2].h.toFixed(2)+'-'+k[i].l.toFixed(2);break}if(k[i].h<k[i-2].l){fvg='Bearish FVG '+k[i].h.toFixed(2)+'-'+k[i-2].l.toFixed(2);break}}
-let ob='None';for(let i=k.length-2;i>5;i--){if(k[i].c<k[i].o&&k[i+1].c>k[i].h){ob='Bullish OB '+k[i].l.toFixed(2)+'-'+k[i].h.toFixed(2);break}if(k[i].c>k[i].o&&k[i+1].c<k[i].l){ob='Bearish OB '+k[i].l.toFixed(2)+'-'+k[i].h.toFixed(2);break}}
+let sup=Math.min(...k.slice(-50).map(x=>x.l)),res=Math.max(...k.slice(-50).map(x=>x.h));
+let fvg='None',fvgType='',fvgLow=0,fvgHigh=0;
+for(let i=k.length-1;i>2;i--){if(k[i].l>k[i-2].h){fvgType='BUY';fvgLow=k[i-2].h;fvgHigh=k[i].l;fvg='Bullish FVG '+fvgLow.toFixed(2)+'-'+fvgHigh.toFixed(2);break}if(k[i].h<k[i-2].l){fvgType='SELL';fvgLow=k[i].h;fvgHigh=k[i-2].l;fvg='Bearish FVG '+fvgLow.toFixed(2)+'-'+fvgHigh.toFixed(2);break}}
+let ob='None',obType='',obLow=0,obHigh=0;
+for(let i=k.length-2;i>5;i--){if(k[i].c<k[i].o&&k[i+1].c>k[i].h){obType='BUY';obLow=k[i].l;obHigh=k[i].h;ob='Bullish OB '+obLow.toFixed(2)+'-'+obHigh.toFixed(2);break}if(k[i].c>k[i].o&&k[i+1].c<k[i].l){obType='SELL';obLow=k[i].l;obHigh=k[i].h;ob='Bearish OB '+obLow.toFixed(2)+'-'+obHigh.toFixed(2);break}}
 let n=30,sx=0,sy=0,sxy=0,sxx=0,a=c.slice(-n);a.forEach((y,x)=>{sx+=x;sy+=y;sxy+=x*y;sxx+=x*x});
-let slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),line=slope>0?'Trendline UP ↗':'Trendline DOWN ↘';
-return{name,trend,p,sup,res,fvg,ob,line}}
+let slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),line=slope>0?'Trendline UP ↗':'Trendline DOWN ↘',lineDir=slope>0?'BUY':'SELL';
+return{name,trend,p,sup,res,fvg,ob,line,lineDir,fvgType,fvgLow,fvgHigh,obType,obLow,obHigh}}
 async function geminiAnalyze(){
 let gk=localStorage.getItem('geminiKey');if(!gk)throw 'Add Gemini API Key in Settings first';
 let f=chartFile.files[0];
 let b64=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
 let prompt='Analyze this XAUUSD GOLD chart screenshot. Read price scale if visible. Give short clear answer with: 1) Bias BUY/SELL/WAIT 2) Trend and trendline 3) Support and Resistance levels 4) Fair Value Gap FVG bullish/bearish and zone 5) Order Block bullish/bearish and zone 6) Liquidity sweep / BOS / CHoCH if visible 7) Entry zone, invalidation, target. If something is not clear in screenshot say Not clear. Do not invent exact prices you cannot see.';
-let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+gk,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}]}]})});
+let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+gk,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data: b64}}]}]})});
 let d=await r.json();if(!r.ok)throw d.error?.message||'Gemini error';
 return d.candidates[0].content.parts.map(x=>x.text||'').join('')}
 async function analyzeChart(){
 if(!chartFile.files[0]){chartResult.textContent='Upload your 15m chart screenshot first';return}
 if(!localStorage.getItem('tdKey')){chartResult.textContent='Connect TwelveData API in Settings first';return}
-chartResult.textContent='Gemini reading screenshot + checking Daily, 4H, 1H, 15m, 5m...';
+chartResult.textContent='Gemini reading screenshot + running strategy...';
 try{
 let ai=await geminiAnalyze();
 let data=await Promise.all([td('1day'),td('4h'),td('1h'),td('15min'),td('5min')]);
 let names=['DAILY','4H','1H','15M','5M'],r=data.map((k,i)=>tfAnalyze(names[i],k));
-let buys=r.filter(x=>x.trend=='BUY').length,sells=5-buys,p=r[4].p;
-let dir=buys>=4?'🟢 STRONG BUY TREND':sells>=4?'🔴 STRONG SELL TREND':'🟡 NO STRONG TREND - WAIT';
-price.textContent='$'+p.toFixed(2);status.textContent='Connected V4';
-chartResult.innerHTML='<h2>'+dir+'</h2><p>API Confirmation: '+Math.max(buys,sells)+'/5 timeframes | Live Price: '+p.toFixed(2)+'</p><h3>📸 Gemini Screenshot Analysis</h3><p style="text-align:left;white-space:pre-wrap">'+ai+'</p><h3>⏰ All Timeframes API</h3>'+r.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+x.line+'<br>Support '+x.sup.toFixed(2)+' | Resistance '+x.res.toFixed(2)+'<br>'+x.fvg+'<br>'+x.ob+'</p><hr>').join('');
+let p=r[4].p,dir=r[1].trend,score=30,reasons=['4H direction '+dir+' +30'];
+if(r[2].lineDir==dir){score+=15;reasons.push('1H trendline '+dir+' +15')}
+let z=r[3],zoneLow=0,zoneHigh=0,zoneName='No matching 15M zone';
+if(z.fvgType==dir){zoneLow=z.fvgLow;zoneHigh=z.fvgHigh;zoneName=z.fvg}
+else if(z.obType==dir){zoneLow=z.obLow;zoneHigh=z.obHigh;zoneName=z.ob}
+if(zoneHigh&&p>=zoneLow-7&&p<=zoneHigh+7){score+=30;reasons.push('Price at 15M zone '+zoneName+' +30')}
+let m5=data[4],a=m5[m5.length-3],b=m5[m5.length-2],trigger=false;
+if(dir=='BUY'&&b.c>b.o&&a.c<a.o&&b.c>a.o)trigger=true;
+if(dir=='SELL'&&b.c<b.o&&a.c>a.o&&b.c<a.o)trigger=true;
+if(trigger){score+=15;reasons.push('5M engulfing trigger +15')}
+if(ai.toUpperCase().includes('BIAS: '+dir)||ai.toUpperCase().includes('BIAS '+dir)){score+=10;reasons.push('Gemini bias '+dir+' +10')}
+let final=score>=70?dir:'WAIT';
+let sl=dir=='BUY'?(zoneLow?zoneLow-2:z.sup):(zoneHigh?zoneHigh+2:z.res);
+let risk=Math.abs(p-sl)||5,tp=dir=='BUY'?p+risk*2:p-risk*2;
+price.textContent='$'+p.toFixed(2);status.textContent='Connected V5 Strategy';
+chartResult.innerHTML='<div class="final"><h2>FINAL: '+final+' GOLD</h2><p>Score: '+score+'% | 4H Direction: '+dir+'</p><p>Live Price: '+p.toFixed(2)+'</p><p>Entry Zone: '+zoneName+'</p><p>SL: '+sl.toFixed(2)+' | TP 1:2: '+tp.toFixed(2)+'</p><p>'+reasons.join('<br>')+'</p>'+(final=='WAIT'?'<p>Wait for price at zone + 5M trigger</p>':'')+'</div><h3>📸 Gemini Screenshot Analysis</h3><p style="text-align:left;white-space:pre-wrap">'+ai+'</p><h3>⏰ All Timeframes API</h3>'+r.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+x.line+'<br>Support '+x.sup.toFixed(2)+' | Resistance '+x.res.toFixed(2)+'<br>'+x.fvg+'<br>'+x.ob+'</p><hr>').join('');
 }catch(e){chartResult.textContent='Error: '+e}}
 async function checkSignal(){
 if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>No signal. Gold opens Monday 01:00 SA time.</p>';status.textContent='Market Closed';return}
