@@ -8,6 +8,7 @@ h1{color:#f5c542}.card{background:#151c2e;padding:18px;border-radius:16px;margin
 button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:#f5c542;font-weight:bold}
 input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 .hide{display:none}.big{font-size:32px;font-weight:bold;color:#f5c542}
+img{width:100%;border-radius:12px;margin:10px 0}
 </style></head><body>
 <div id="lock"><h1>WORLD OF FLEX V2 SIGNAL</h1><p>GIPS GOLD</p>
 <div class="card"><h2>Enter License Key</h2>
@@ -23,16 +24,22 @@ input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
 <div id="home" class="card"><h2>Live Gold Price</h2>
 <div id="price" class="big">--</div>
 <button onclick="checkSignal()">CHECK REAL SIGNAL</button>
-<div id="signal">Connect API, then check signal</div></div>
+<div id="signal">Connect API, then check signal</div>
+<hr><h2>📸 Upload Your 15m Chart Screenshot</h2>
+<input type="file" id="chartFile" accept="image/*" onchange="previewChart()">
+<img id="chartImg" class="hide">
+<button onclick="analyzeChart()">ANALYZE SCREENSHOT + ALL TIMEFRAMES</button>
+<div id="chartResult">Upload screenshot, then analyze</div></div>
 <div id="settings" class="card hide"><h2>Settings</h2>
 <button onclick="apiBox.classList.toggle('hide')">Connect Your API</button>
 <div id="apiBox" class="hide"><select><option>TwelveData</option></select>
 <input id="symbol" value="XAU/USD">
 <input id="apiKey" type="password" placeholder="Paste TwelveData API Key">
+<input id="geminiKey" type="password" placeholder="Paste Gemini API Key">
 <button onclick="connectAPI()">CONNECT & SAVE</button><p id="apiMsg"></p>
 </div></div></div>
 <script>
-async function unlock(){let e=prompt('Enter your email');if(!e)return;msg.textContent='Checking...';try{let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:'sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e','Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});let ok=await r.json();if(ok===true||key.value.trim()=='WOF-ADMIN-2026'){lock.classList.add('hide');app.classList.remove('hide')}else msg.textContent='Wrong key'}catch(x){msg.textContent='Connection error'}}
+async function unlock(){let e=prompt('Enter your email');if(!e)return;msg.textContent='Checking...';try{let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:'sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e','Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});let ok=await r.json();if(ok===true){lock.classList.add('hide');app.classList.remove('hide')}else msg.textContent='Wrong key'}catch(x){msg.textContent='Connection error'}}
 function showPage(id){home.classList.toggle('hide',id!='home');settings.classList.toggle('hide',id!='settings')}
 function nyNow(){return new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}))}
 function marketOpen(){let n=nyNow(),d=n.getDay(),m=n.getHours()*60+n.getMinutes();if(d==6)return false;if(d==0&&m<1080)return false;if(d==5&&m>=1020)return false;return true}
@@ -41,6 +48,36 @@ setInterval(tick,1000);tick();
 function ema(a,p){let k=2/(p+1),e=a[0];for(let x of a)e=x*k+e*(1-k);return e}
 function rsi(a){let g=0,l=0;for(let i=a.length-14;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l?100-100/(1+g/l):100}
 async function td(i){let k=localStorage.getItem('tdKey');let r=await fetch('https://api.twelvedata.com/time_series?symbol=XAU/USD&interval='+i+'&outputsize=100&apikey='+k);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({t:v.datetime,o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
+function previewChart(){let f=chartFile.files[0];if(!f)return;chartImg.src=URL.createObjectURL(f);chartImg.classList.remove('hide');chartResult.textContent='Screenshot loaded ✓ Tap ANALYZE'}
+function tfAnalyze(name,k){
+let c=k.map(x=>x.c),p=c[c.length-1],trend=p>ema(c,50)?'BUY':'SELL';
+let sup=Math.min(...k.slice(-30).map(x=>x.l)),res=Math.max(...k.slice(-30).map(x=>x.h));
+let fvg='None';for(let i=k.length-1;i>2;i--){if(k[i].l>k[i-2].h){fvg='Bullish FVG '+k[i-2].h.toFixed(2)+'-'+k[i].l.toFixed(2);break}if(k[i].h<k[i-2].l){fvg='Bearish FVG '+k[i].h.toFixed(2)+'-'+k[i-2].l.toFixed(2);break}}
+let ob='None';for(let i=k.length-2;i>5;i--){if(k[i].c<k[i].o&&k[i+1].c>k[i].h){ob='Bullish OB '+k[i].l.toFixed(2)+'-'+k[i].h.toFixed(2);break}if(k[i].c>k[i].o&&k[i+1].c<k[i].l){ob='Bearish OB '+k[i].l.toFixed(2)+'-'+k[i].h.toFixed(2);break}}
+let n=30,sx=0,sy=0,sxy=0,sxx=0,a=c.slice(-n);a.forEach((y,x)=>{sx+=x;sy+=y;sxy+=x*y;sxx+=x*x});
+let slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),line=slope>0?'Trendline UP ↗':'Trendline DOWN ↘';
+return{name,trend,p,sup,res,fvg,ob,line}}
+async function geminiAnalyze(){
+let gk=localStorage.getItem('geminiKey');if(!gk)throw 'Add Gemini API Key in Settings first';
+let f=chartFile.files[0];
+let b64=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+let prompt='Analyze this XAUUSD GOLD chart screenshot. Read price scale if visible. Give short clear answer with: 1) Bias BUY/SELL/WAIT 2) Trend and trendline 3) Support and Resistance levels 4) Fair Value Gap FVG bullish/bearish and zone 5) Order Block bullish/bearish and zone 6) Liquidity sweep / BOS / CHoCH if visible 7) Entry zone, invalidation, target. If something is not clear in screenshot say Not clear. Do not invent exact prices you cannot see.';
+let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+gk,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}]}]})});
+let d=await r.json();if(!r.ok)throw d.error?.message||'Gemini error';
+return d.candidates[0].content.parts.map(x=>x.text||'').join('')}
+async function analyzeChart(){
+if(!chartFile.files[0]){chartResult.textContent='Upload your 15m chart screenshot first';return}
+if(!localStorage.getItem('tdKey')){chartResult.textContent='Connect TwelveData API in Settings first';return}
+chartResult.textContent='Gemini reading screenshot + checking Daily, 4H, 1H, 15m, 5m...';
+try{
+let ai=await geminiAnalyze();
+let data=await Promise.all([td('1day'),td('4h'),td('1h'),td('15min'),td('5min')]);
+let names=['DAILY','4H','1H','15M','5M'],r=data.map((k,i)=>tfAnalyze(names[i],k));
+let buys=r.filter(x=>x.trend=='BUY').length,sells=5-buys,p=r[4].p;
+let dir=buys>=4?'🟢 STRONG BUY TREND':sells>=4?'🔴 STRONG SELL TREND':'🟡 NO STRONG TREND - WAIT';
+price.textContent='$'+p.toFixed(2);status.textContent='Connected V4';
+chartResult.innerHTML='<h2>'+dir+'</h2><p>API Confirmation: '+Math.max(buys,sells)+'/5 timeframes | Live Price: '+p.toFixed(2)+'</p><h3>📸 Gemini Screenshot Analysis</h3><p style="text-align:left;white-space:pre-wrap">'+ai+'</p><h3>⏰ All Timeframes API</h3>'+r.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+x.line+'<br>Support '+x.sup.toFixed(2)+' | Resistance '+x.res.toFixed(2)+'<br>'+x.fvg+'<br>'+x.ob+'</p><hr>').join('');
+}catch(e){chartResult.textContent='Error: '+e}}
 async function checkSignal(){
 if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>No signal. Gold opens Monday 01:00 SA time.</p>';status.textContent='Market Closed';return}
 let k=localStorage.getItem('tdKey');if(!k){signal.textContent='Connect API first';return}
@@ -61,6 +98,8 @@ let final=score>=75?dir:'WAIT';
 price.textContent='$'+p.toFixed(2);status.textContent='Connected V4';
 signal.innerHTML='<h2>'+final+' GOLD</h2><p>Score: '+score+'%</p><p>Price: '+p.toFixed(2)+'</p><p>'+(reasons.join(' • ')||'No confluence')+'</p><p>Last candle: '+m5[m5.length-1].t+'</p>';
 }catch(e){signal.textContent='Error: '+e}}
-async function connectAPI(){let k=apiKey.value.trim();if(!k)return;localStorage.setItem('tdKey',k);await checkSignal();apiMsg.textContent=status.textContent}
+async function connectAPI(){localStorage.setItem('tdKey',apiKey.value.trim());localStorage.setItem('geminiKey',geminiKey.value.trim());apiMsg.textContent='Saved ✓';await checkSignal();apiMsg.textContent=status.textContent+' | Gemini saved ✓'}
 apiKey.value=localStorage.getItem('tdKey')||'';
+geminiKey.value=localStorage.getItem('geminiKey')||'';
 </script></body></html>
+
