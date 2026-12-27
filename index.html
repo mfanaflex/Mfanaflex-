@@ -67,7 +67,6 @@ hr{border:0;border-top:1px solid #155e75;margin:16px 0}
 <div id="apiBox" class="hide"><select><option>TwelveData</option></select>
 <input id="symbol" value="XAU/USD">
 <input id="apiKey" type="password" placeholder="Paste TwelveData API Key">
-<input id="geminiKey" type="password" placeholder="Paste Gemini API Key">
 <button onclick="connectAPI()">CONNECT & SAVE</button><p id="apiMsg"></p></div>
 <button onclick="showPage('home')">🏠 HOME</button>
 </div></div>
@@ -81,7 +80,7 @@ function tick(){let n=nyNow();clock.textContent=n.toLocaleTimeString('en-ZA');sa
 setInterval(tick,1000);tick();
 function ema(a,p){let k=2/(p+1),e=a[0];for(let x of a)e=x*k+e*(1-k);return e}
 async function td(i){let k=localStorage.getItem('tdKey');let r=await fetch('https://api.twelvedata.com/time_series?symbol=XAU/USD&interval='+i+'&outputsize=100&apikey='+k);let d=await r.json();if(!d.values)throw d.message||'API error';return d.values.reverse().map(v=>({t:v.datetime,o:+v.open,h:+v.high,l:+v.low,c:+v.close}))}
-function previewChart(){let f=chartFile.files[0];if(!f)return;chartImg.src=URL.createObjectURL(f);chartImg.classList.remove('hide');chartResult.textContent='Screenshot loaded ✓ Tap ANALYZE SETUP'}
+function previewChart(){let f=chartFile.files[0];if(!f)return;chartImg.src=URL.createObjectURL(f);chartImg.classList.remove('hide');showPage('home');analyzeChart()}
 function tfAnalyze(name,k){
 let c=k.map(x=>x.c),p=c[c.length-1],trend=p>ema(c,50)?'BUY':'SELL';
 let sup=Math.min(...k.slice(-50).map(x=>x.l)),res=Math.max(...k.slice(-50).map(x=>x.h));
@@ -92,20 +91,11 @@ for(let i=k.length-2;i>5;i--){if(k[i].c<k[i].o&&k[i+1].c>k[i].h){obType='BUY';ob
 let n=30,sx=0,sy=0,sxy=0,sxx=0,a=c.slice(-n);a.forEach((y,x)=>{sx+=x;sy+=y;sxy+=x*y;sxx+=x*x});
 let slope=(n*sxy-sx*sy)/(n*sxx-sx*sx),line=slope>0?'Trendline UP ↗':'Trendline DOWN ↘';
 return{name,trend,p,sup,res,fvg,ob,line,fvgType,fvgLow,fvgHigh,obType,obLow,obHigh}}
-async function geminiAnalyze(){
-let gk=localStorage.getItem('geminiKey');if(!gk)throw 'Add Gemini API Key in Settings first';
-let f=chartFile.files[0];
-let b64=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
-let prompt='You are checking ONE strategy only: 4H trend, pullback to 15M Order Block/FVG, 5M BOS entry. Analyze this XAUUSD screenshot. Give: 1) Bias BUY/SELL/WAIT 2) 15M Order Block zone 3) 15M FVG zone 4) Support/Resistance 5) BOS/CHoCH visible? 6) Entry zone, invalidation, target. If not clear say Not clear. Do not invent prices you cannot see.';
-let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+gk,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:f.type||'image/jpeg',data: b64}}]}]})});
-let d=await r.json();if(!r.ok)throw d.error?.message||'Gemini error';
-return d.candidates[0].content.parts.map(x=>x.text||'').join('')}
 async function analyzeChart(){
 if(!chartFile.files[0]){chartResult.textContent='Upload your 15m chart screenshot first';return}
 if(!localStorage.getItem('tdKey')){chartResult.textContent='Connect TwelveData API in Settings first';return}
 chartResult.textContent='Running GIPS GOLD strategy...';
 try{
-let ai=await geminiAnalyze();
 let data=await Promise.all([td('4h'),td('15min'),td('5min')]);
 let r=[tfAnalyze('4H',data[0]),tfAnalyze('15M',data[1]),tfAnalyze('5M',data[2])];
 let p=r[2].p,dir=r[0].trend,z=r[1];
@@ -122,7 +112,7 @@ let sl=dir=='BUY'?zoneLow-2:zoneHigh+2;
 let risk=Math.abs(entry-sl)||5,tp=dir=='BUY'?entry+risk*2:entry-risk*2;
 let final=inZone&&bos?'ENTER NOW '+dir:inZone?'WAIT FOR 5M BOS - '+dir+' ZONE REACHED':dir+' LIMIT';
 price.textContent='$'+p.toFixed(2);status.textContent='GIPS GOLD Strategy';
-chartResult.innerHTML='<div class="final"><h2>FINAL: '+final+'</h2><p>1) 4H Trend: '+dir+'</p><p>2) 15M Zone: '+zoneName+'</p><p>3) 5M BOS: '+(bos?'YES ✓':'Not yet')+'</p><p>Live Price: '+p.toFixed(2)+'</p><p>Entry: '+entry.toFixed(2)+' | SL: '+sl.toFixed(2)+' | TP 1:2: '+tp.toFixed(2)+'</p></div><h3>📸 Gemini Screenshot Check</h3><p style="text-align:left;white-space:pre-wrap">'+ai+'</p><h3>⏰ 4H / 15M / 5M</h3>'+r.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+x.line+'<br>Support '+x.sup.toFixed(2)+' | Resistance '+x.res.toFixed(2)+'<br>'+x.fvg+'<br>'+x.ob+'</p><hr>').join('');
+chartResult.innerHTML='<div class="final"><h2>FINAL: '+final+'</h2><p>1) 4H Trend: '+dir+'</p><p>2) 15M Zone: '+zoneName+'</p><p>3) 5M BOS: '+(bos?'YES ✓':'Not yet')+'</p><p>Live Price: '+p.toFixed(2)+'</p><p>Entry: '+entry.toFixed(2)+' | SL: '+sl.toFixed(2)+' | TP 1:2: '+tp.toFixed(2)+'</p></div><h3>⏰ 4H / 15M / 5M</h3>'+r.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+x.line+'<br>Support '+x.sup.toFixed(2)+' | Resistance '+x.res.toFixed(2)+'<br>'+x.fvg+'<br>'+x.ob+'</p><hr>').join('');
 }catch(e){chartResult.textContent='Error: '+e}}
 async function checkSignal(){
 if(!marketOpen()){signal.innerHTML='<h2>🔴 MARKET CLOSED</h2><p>Gold opens Monday 01:00 SA time.</p>';status.textContent='Market Closed';return}
@@ -133,45 +123,6 @@ let m5=await td('5min'),p=m5[m5.length-1].c;
 price.textContent='$'+p.toFixed(2);status.textContent='GIPS GOLD Strategy';
 signal.innerHTML='<p>Live Price: '+p.toFixed(2)+'</p><p>Tap SCAN, upload 15M screenshot</p>';
 }catch(e){signal.textContent='Error: '+e}}
-async function connectAPI(){localStorage.setItem('tdKey',apiKey.value.trim());localStorage.setItem('geminiKey',geminiKey.value.trim());apiMsg.textContent='Saved ✓';await checkSignal();apiMsg.textContent=status.textContent+' | Gemini saved ✓'}
+async function connectAPI(){localStorage.setItem('tdKey',apiKey.value.trim());apiMsg.textContent='Saved ✓';await checkSignal();apiMsg.textContent=status.textContent}
 apiKey.value=localStorage.getItem('tdKey')||'';
-geminiKey.value=localStorage.getItem('geminiKey')||'';
-</script></body></html><input type="file" id="scanFile" accept="image/*" hidden>
-<div id="scanResult" style="color:#00e5ff;font-family:monospace;white-space:pre-wrap;text-align:left;padding:16px;margin:16px;border:1px solid #00e5ff;border-radius:16px;display:none"></div>
-
-<script>
-const scanBtn = [...document.querySelectorAll('button,div,span,a')].find(e => e.textContent.trim() === 'SCAN');
-const scanFile = document.getElementById('scanFile');
-const scanResult = document.getElementById('scanResult');
-
-if (scanBtn) {
-  scanBtn.style.cursor = 'pointer';
-  scanBtn.onclick = () => scanFile.click();
-}
-
-scanFile.onchange = async () => {
-  const file = scanFile.files[0];
-  if (!file) return;
-  scanResult.style.display = 'block';
-  scanResult.textContent = 'Scanning chart... 4H + 15min + 5min';
-
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      const res = await fetch('https://vtxrocyidksnxptshnkq.supabase.co/functions/v1/scan-ai20', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: reader.result, mimeType: file.type })
-      });
-      const data = await res.json();
-      scanResult.textContent = data.success
-        ? 'Live Price: ' + data.livePrice + '\n\n' + data.analysis
-        : 'Error: ' + data.error;
-    } catch (e) {
-      scanResult.textContent = 'Error: ' + e;
-    }
-  };
-  reader.readAsDataURL(file);
-};
-</script>
-
+</script></body></html>
