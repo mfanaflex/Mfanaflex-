@@ -3,29 +3,111 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WOF ADMIN</title>
 <style>
-body{font-family:Arial;color:#fff;padding:16px;text-align:center;background:#070b18}
-h1{color:#f5c542}.card{background:#151c2e;padding:18px;border-radius:16px;margin:14px 0;text-align:left}
-button{width:100%;padding:16px;margin:8px 0;border:0;border-radius:12px;background:#f5c542;font-weight:bold}
-input,select{width:92%;padding:14px;margin:8px 0;border-radius:10px;border:0}
-.big{font-size:24px;font-weight:bold;color:#f5c542;text-align:center}
+*{box-sizing:border-box}body{margin:0;font-family:Arial;color:#fff;padding:16px;background:radial-gradient(circle at 50% 0%,#3a2a00,#070b18 60%);min-height:100vh}
+h1{margin:0;font-size:26px;letter-spacing:1px}h1 span{color:#f5c542}
+.sub{color:#94a3b8;font-size:11px;letter-spacing:3px;margin:4px 0 0}
+.top{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
+.logo{width:54px;height:54px;border-radius:16px;background:#151c2e;border:1px solid #f5c542;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 20px rgba(245,197,66,.45)}
+.live{margin-left:auto;color:#22c55e;font-size:12px;font-weight:bold}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
+.stat{background:linear-gradient(180deg,#1a2338,#0b1120);border:1px solid #2b3a5c;border-radius:18px;padding:14px 6px;text-align:center}
+.stat b{font-size:26px;color:#f5c542;display:block}.stat span{font-size:10px;letter-spacing:1px;color:#94a3b8}
+.card{background:linear-gradient(180deg,rgba(21,28,46,.97),rgba(7,11,24,.98));border:1px solid #2b3a5c;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 0 22px rgba(0,0,0,.5)}
+.card h2{margin:0 0 6px;font-size:16px;letter-spacing:1px}.hint{color:#94a3b8;font-size:13px;margin:0 0 12px}
+label{color:#94a3b8;font-size:11px;letter-spacing:2px;display:block;margin-top:12px}
+input,select{width:100%;padding:15px;margin:6px 0;border-radius:12px;border:1px solid #2b3a5c;background:#070b18;color:#fff;font-size:15px;outline:0}
+input:focus,select:focus{border-color:#f5c542}
+button{width:100%;padding:16px;margin:10px 0 0;border:0;border-radius:14px;background:linear-gradient(180deg,#ffd95e,#f5c542);color:#111;font-weight:900;letter-spacing:1px;font-size:15px}
+button.ghost{background:#151c2e;color:#fff;border:1px solid #2b3a5c}
+.big{font-size:25px;font-weight:900;color:#f5c542;text-align:center;margin:16px 0 4px;letter-spacing:1px;word-break:break-all}
+.filters{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin:12px 0}
+.filters button{padding:11px 2px;margin:0;font-size:12px;background:#151c2e;color:#cbd5e1;border:1px solid #2b3a5c}
+.filters button.on{background:#f5c542;color:#111;border-color:#f5c542}
+.key{background:#0b1120;border:1px solid #2b3a5c;border-radius:16px;padding:14px;margin:10px 0}
+.keyTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.keyCode{font-weight:900;color:#f5c542;word-break:break-all}
+.badge{font-size:11px;font-weight:900;padding:5px 9px;border-radius:20px;white-space:nowrap}
+.ok{background:#052e16;color:#22c55e;border:1px solid #22c55e}
+.bad{background:#2e0505;color:#ef4444;border:1px solid #ef4444}
+.warn{background:#2e2105;color:#f5c542;border:1px solid #f5c542}
+.meta{color:#cbd5e1;font-size:14px;line-height:1.7;margin-top:8px;word-break:break-all}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row button{padding:12px;margin-top:10px;font-size:13px}
+.danger{background:#2e0505!important;color:#ef4444!important;border:1px solid #ef4444!important}
+.empty{text-align:center;color:#94a3b8;padding:22px 0}
 </style></head><body>
-<h1>🐺 WOF ADMIN</h1><p>Create License Keys</p>
-<div class="card">
-<input id="admin" type="password" placeholder="Admin password">
-<input id="email" placeholder="Customer email">
+
+<div class="top"><div class="logo">🐺</div><div><h1>WOF <span>ADMIN</span></h1><p class="sub">WORLD OF FLEX • CONTROL PANEL</p></div><div class="live">● LIVE</div></div>
+
+<div class="stats">
+<div class="stat"><b id="stTotal">--</b><span>TOTAL KEYS</span></div>
+<div class="stat"><b id="stActive">--</b><span>ACTIVE</span></div>
+<div class="stat"><b id="stExpired">--</b><span>EXPIRED / OFF</span></div>
+</div>
+
+<div class="card"><h2>🔐 ADMIN ACCESS</h2><p class="hint">Enter password once, then create and manage keys.</p>
+<label>ADMIN PASSWORD</label>
+<input id="admin" type="password" placeholder="••••••••">
+<button class="ghost" onclick="loadKeys()">UNLOCK DASHBOARD</button>
+</div>
+
+<div class="card"><h2>🔑 CREATE LICENSE KEY</h2><p class="hint">New customer? Create key, copy it, send to them.</p>
+<label>CUSTOMER EMAIL</label>
+<input id="email" type="email" placeholder="customer@email.com">
+<label>PLAN</label>
 <select id="days"><option value="7">7 Days</option><option value="30" selected>30 Days</option><option value="90">90 Days</option><option value="0">Lifetime</option></select>
 <button onclick="createKey()">CREATE KEY</button>
 <div id="result" class="big"></div>
-<button onclick="copyKey()">COPY KEY</button>
+<button class="ghost" onclick="copyKey(lastKey)">📋 COPY KEY</button>
 </div>
-<div class="card"><button onclick="loadKeys()">LOAD ALL KEYS</button><div id="list"></div></div>
+
+<div class="card"><h2>👥 ALL CUSTOMERS</h2><p class="hint" id="countText">Tap UNLOCK DASHBOARD to load customers.</p>
+<input id="search" placeholder="🔍 Search email or key..." oninput="render()">
+<div class="filters">
+<button id="fAll" class="on" onclick="setFilter('all')">ALL</button>
+<button id="fActive" onclick="setFilter('active')">🟢 ACTIVE</button>
+<button id="fSoon" onclick="setFilter('soon')">🟡 EXPIRING</button>
+<button id="fOff" onclick="setFilter('off')">🔴 OFF</button>
+</div>
+<div id="list"><div class="empty">No customers loaded yet</div></div>
+<button class="ghost" onclick="loadKeys()">↻ REFRESH</button>
+</div>
+
 <script>
 const URL='https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/';
 const KEY='sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e';
-let lastKey='';
-async function rpc(fn,body){let r=await fetch(URL+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json();if(!r.ok)throw d.message||'Error';return d}
-async function createKey(){result.textContent='Creating...';try{lastKey=await rpc('create_license',{p_admin:admin.value,p_email:email.value.trim(),p_days:+days.value});result.textContent=lastKey;loadKeys()}catch(e){result.textContent=e}}
-function copyKey(){if(lastKey){navigator.clipboard.writeText(lastKey);result.textContent=lastKey+' ✓ Copied'}}
-async function loadKeys(){list.innerHTML='Loading...';try{let d=await rpc('list_licenses',{p_admin:admin.value});list.innerHTML=d.map(x=>'<p><b>'+x.license_key+'</b><br>'+x.email+'<br>'+(x.active?'🟢 Active':'🔴 Revoked')+' | '+(x.expires_at?new Date(x.expires_at).toLocaleDateString():'Lifetime')+'<br><button onclick="revoke(\''+x.license_key+'\')">REVOKE</button></p><hr>').join('')||'No keys yet'}catch(e){list.textContent=e}}
-async function revoke(k){try{await rpc('revoke_license',{p_admin:admin.value,p_key:k});loadKeys()}catch(e){alert(e)}}
+let lastKey='',allKeys=[],filter='all';
+async function rpc(fn,body){let r=await fetch(URL+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});let d=await r.json().catch(()=>null);if(!r.ok)throw (d&&d.message)||'Error';return d}
+function daysLeft(x){if(!x.expires_at)return null;return Math.ceil((new Date(x.expires_at)-Date.now())/86400000)}
+function state(x){let d=daysLeft(x);if(!x.active)return'off';if(d!==null&&d<0)return'off';if(d!==null&&d<=3)return'soon';return'active'}
+async function createKey(){
+ if(!admin.value){result.textContent='Enter admin password first';return}
+ if(!email.value.trim()){result.textContent='Enter customer email';return}
+ result.textContent='Creating...';
+ try{lastKey=await rpc('create_license',{p_admin:admin.value,p_email:email.value.trim(),p_days:+days.value});result.textContent=lastKey;email.value='';loadKeys()}
+ catch(e){result.textContent=e}
+}
+function copyKey(k){if(k){navigator.clipboard.writeText(k);result.textContent=k+' ✓ Copied'}}
+async function loadKeys(){
+ if(!admin.value){list.innerHTML='<div class="empty">Enter admin password first</div>';return}
+ list.innerHTML='<div class="empty">Loading customers...</div>';
+ try{allKeys=await rpc('list_licenses',{p_admin:admin.value})||[];render()}
+ catch(e){list.innerHTML='<div class="empty">'+e+'</div>'}
+}
+function setFilter(f){filter=f;['All','Active','Soon','Off'].forEach(n=>document.getElementById('f'+n).classList.toggle('on',n.toLowerCase()==f));render()}
+function render(){
+ let act=allKeys.filter(x=>state(x)!='off').length;
+ stTotal.textContent=allKeys.length;stActive.textContent=act;stExpired.textContent=allKeys.length-act;
+ let q=(search.value||'').toLowerCase();
+ let rows=allKeys.filter(x=>(filter=='all'||state(x)==filter)&&((x.email||'').toLowerCase().includes(q)||(x.license_key||'').toLowerCase().includes(q)));
+ countText.textContent='Showing '+rows.length+' of '+allKeys.length+' customers';
+ if(!rows.length){list.innerHTML='<div class="empty">No customers found</div>';return}
+ list.innerHTML=rows.map(x=>{
+  let s=state(x),d=daysLeft(x);
+  let badge=s=='active'?'<span class="badge ok">🟢 ACTIVE</span>':s=='soon'?'<span class="badge warn">🟡 EXPIRING</span>':'<span class="badge bad">🔴 '+(x.active?'EXPIRED':'REVOKED')+'</span>';
+  let exp=!x.expires_at?'♾️ Lifetime':new Date(x.expires_at).toLocaleDateString()+(d>=0?' • '+d+' days left':' • expired '+Math.abs(d)+' days ago');
+  return '<div class="key"><div class="keyTop"><div class="keyCode">'+x.license_key+'</div>'+badge+'</div><div class="meta">📧 '+x.email+'<br>📅 Expires: '+exp+'</div><div class="row"><button class="ghost" onclick="copyKey(\''+x.license_key+'\')">📋 COPY</button>'+(s=='off'?'<button class="ghost" disabled>OFF</button>':'<button class="danger" onclick="revoke(\''+x.license_key+'\',\''+x.email+'\')">REVOKE</button>')+'</div></div>';
+ }).join('');
+}
+async function revoke(k,em){if(!confirm('Revoke key for '+em+'?'))return;try{await rpc('revoke_license',{p_admin:admin.value,p_key:k});loadKeys()}catch(e){alert(e)}}
 </script></body></html>
