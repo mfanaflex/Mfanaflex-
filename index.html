@@ -33,4 +33,250 @@ hr{border:0;border-top:1px solid #155e75;margin:16px 0}
 .uploadBox.done{border-color:#22c55e}
 .uploadIcon{width:60px;height:60px;margin:auto;border-radius:50%;background:#0c2a4a;color:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 0 25px rgba(56,189,248,.5)}
 .uploadTitle{font-weight:900;letter-spacing:1px;margin-top:14px;line-height:1.5}
-.uploadSub
+.uploadSub{color:#94a3b8;font-size:13px;margin-top:6px}
+.histItem{border:1px solid #155e75;border-radius:16px;padding:12px;margin:10px 0;background:rgba(2,6,23,.8);text-align:center}
+.histBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style></head><body>
+
+<div id="lock"><div class="card">
+<div class="top"><div class="avatar">🤖</div><div><h1>World of Flex ai</h1><p class="sub">IDLE • GIPS GOLD</p></div><div class="menu">☰</div></div>
+<div class="robot">🤖</div>
+<h2 style="text-align:center">🔐 License Key</h2>
+<input id="key" placeholder="WOF-XXXX-XXXX">
+<button onclick="unlock()">UNLOCK ACCESS</button><p id="msg" style="text-align:center"></p>
+</div></div>
+
+<div id="app" class="hide">
+<div class="card">
+<div class="top"><div class="avatar">🤖</div><div><h1>Gips Gold aggressive ai</h1><p class="sub">M15 DIRECTION • M5 OB/FVG • M1 BOS</p></div><div class="menu" onclick="showPage('settings')">☰</div></div>
+<div class="robot">🤖</div>
+<div class="label">LIVE GOLD PRICE • XAU/USD</div>
+<div id="price" class="price">--</div>
+<p style="text-align:center">Status: <b id="status">Ready</b></p>
+<div class="actions">
+<button onclick="document.getElementById('sessions').scrollIntoView()">🕐 TIME</button>
+<button class="play" onclick="checkSignal()">▶</button>
+<button onclick="document.getElementById('home').scrollIntoView()">📈 SCAN</button>
+</div>
+<div id="signal" style="text-align:center">Tap ▶ when YOU want live scan</div>
+</div>
+
+<div class="card" id="sessions"><div class="clocks">
+<div class="clockbox"><div class="label">🇬🇧 LONDON</div><div id="londonClock" class="big"></div></div>
+<div class="clockbox"><div class="label">🇺🇸 NEW YORK</div><div id="clock" class="big"></div></div>
+<div class="clockbox"><div class="label">🇿🇦 SOUTH AFRICA</div><div id="saClock" class="big"></div></div>
+<div class="clockbox"><div class="label">🇯🇵 ASIA / TOKYO</div><div id="asiaClock" class="big"></div></div>
+</div><p id="session"></p></div>
+
+<div id="home" class="scanCard">
+<div class="scanHead"><div class="scanTitle">CHART <span>SCANNER</span></div><div style="display:flex;gap:10px"><div class="iconBtn" onclick="resetCharts()">↻</div><div class="iconBtn" onclick="showPage('settings')">⚙️</div></div></div>
+<p class="dropText">Upload all 3 screenshots. Same pair, same time.</p>
+<div class="fieldLabel">LOT SIZE</div>
+<div class="lotBox"><input id="lotSize" type="number" step="0.01" min="0.01" value="0.01"></div>
+
+<input type="file" id="fileM15" accept="image/*" class="hide" onchange="loadChart('m15',this)">
+<input type="file" id="fileM5" accept="image/*" class="hide" onchange="loadChart('m5',this)">
+<input type="file" id="fileM1" accept="image/*" class="hide" onchange="loadChart('m1',this)">
+
+<div class="uploadBox" id="boxM15" onclick="fileM15.click()"><div class="uploadIcon">1</div><div class="uploadTitle">UPLOAD SCREENSHOT 1 WHICH IS 15 MIN TIMEFRAME</div><div class="uploadSub" id="subM15">Direction / trend</div></div>
+<img id="imgM15" class="hide">
+
+<div class="uploadBox" id="boxM5" onclick="fileM5.click()"><div class="uploadIcon">2</div><div class="uploadTitle">UPLOAD SCREENSHOT 2 WHICH IS 5 MIN TIMEFRAME</div><div class="uploadSub" id="subM5">OB / FVG zone</div></div>
+<img id="imgM5" class="hide">
+
+<div class="uploadBox" id="boxM1" onclick="fileM1.click()"><div class="uploadIcon">3</div><div class="uploadTitle">UPLOAD SCREENSHOT 3 WHICH IS 1 MIN TIMEFRAME</div><div class="uploadSub" id="subM1">BOS entry trigger</div></div>
+<img id="imgM1" class="hide">
+
+<button onclick="analyzeChart()">🔥 ANALYZE SCREENSHOT 1 + 2 + 3</button>
+<div id="chartResult" style="text-align:center;margin-top:12px">Upload screenshot 1, then 2, then 3</div>
+</div>
+
+<div class="card" id="eventCard">
+<h2 style="text-align:center">📰 PRE-EVENT SIGNAL</h2>
+<p class="label">🔴 HIGH IMPACT USD ONLY</p>
+<div id="eventSignal" style="text-align:center;margin-top:12px">Loading events...</div>
+<button onclick="loadEvent()">↻ REFRESH EVENT</button>
+</div>
+
+<div class="card" id="historyCard">
+<h2 style="text-align:center">📊 SIGNAL HISTORY</h2>
+<p id="historyStats" style="text-align:center;color:#22d3ee;font-weight:bold">Loading...</p>
+<div id="history">Loading...</div>
+<button onclick="loadHistory()">↻ REFRESH HISTORY</button>
+</div>
+
+<div id="settings" class="card hide"><h2>⚙️ Settings</h2>
+<p style="text-align:center">✅ Connected to wealth-ai server<br>✋ Manual scan only<br>Gold only • XAUUSD.M<br>15min + 5min + 1min combined scan</p>
+<button onclick="showPage('home')">🏠 HOME</button>
+</div></div>
+
+<script>
+const SCAN_URL='https://vtxrocyidksnxptshnkq.supabase.co/functions/v1/wealth-ai';
+const SB_KEY='sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e';
+const SIGNALS_URL='https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/signals';
+const SBHEAD={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
+let lastAlert='', charts={m15:null,m5:null,m1:null};
+
+async function unlock(){
+ let e=prompt('Enter your email'); if(!e)return;
+ msg.textContent='Checking...';
+ try{
+  let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});
+  let ok=await r.json();
+  if(ok===true){localStorage.setItem('licenseKey',key.value.trim());localStorage.setItem('licenseEmail',e.trim());lock.classList.add('hide');app.classList.remove('hide');loadHistory()}
+  else msg.textContent='Wrong key or email';
+ }catch(x){msg.textContent='Connection error'}
+}
+function showPage(id){settings.classList.toggle('hide',id!='settings');if(id=='settings')settings.scrollIntoView();else home.scrollIntoView()}
+
+function parts(tz){let p=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date());let o={};p.forEach(x=>o[x.type]=x.value);o.day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday);o.mins=(+o.hour%24)*60+(+o.minute);return o}
+function fmt(tz){return new Date().toLocaleTimeString('en-ZA',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function marketState(){
+ let ny=parts('America/New_York'),lon=parts('Europe/London');
+ if(ny.day==6)return{open:false,text:'🔴 MARKET CLOSED<br>Weekend. Opens Sunday 18:00 New York time'};
+ if(ny.day==0&&ny.mins<1080)return{open:false,text:'🔴 MARKET CLOSED<br>Opens today 18:00 New York time'};
+ if(ny.day==5&&ny.mins>=1020)return{open:false,text:'🔴 MARKET CLOSED<br>Weekend. Opens Sunday 18:00 New York time'};
+ if(ny.mins>=1020&&ny.mins<1080)return{open:false,text:'🟠 DAILY BREAK<br>Market closed 17:00-18:00 New York time'};
+ let s=[];if(lon.mins>=480&&lon.mins<1020)s.push('🇬🇧 LONDON SESSION OPEN');if(ny.mins>=480&&ny.mins<1020)s.push('🇺🇸 NEW YORK SESSION OPEN');if(!s.length)s.push('🇯🇵 ASIA SESSION');
+ return{open:true,text:'🟢 MARKET OPEN<br>'+s.join('<br>')};
+}
+function tick(){londonClock.textContent=fmt('Europe/London');clock.textContent=fmt('America/New_York');saClock.textContent=fmt('Africa/Johannesburg');asiaClock.textContent=fmt('Asia/Tokyo');session.innerHTML=marketState().text}
+setInterval(tick,1000);tick();
+
+function loadChart(tf,input){
+ let f=input.files[0];if(!f)return;
+ let reader=new FileReader();
+ reader.onload=()=>{
+  let img=new Image();
+  img.onload=()=>{
+   charts[tf]=img;
+   let cap=tf.toUpperCase();
+   document.getElementById('img'+cap).src=reader.result;
+   document.getElementById('img'+cap).classList.remove('hide');
+   document.getElementById('box'+cap).classList.add('done');
+   document.getElementById('sub'+cap).textContent='✅ Screenshot ready. Tap to change';
+   let done=['m15','m5','m1'].filter(x=>charts[x]).length;
+   chartResult.textContent=done+'/3 uploaded'+(done==3?'. Tap ANALYZE 🔥':'');
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(f);
+}
+function resetCharts(){charts={m15:null,m5:null,m1:null};['M15','M5','M1'].forEach(c=>{document.getElementById('img'+c).classList.add('hide');document.getElementById('box'+c).classList.remove('done')});chartResult.textContent='Upload screenshot 1, then 2, then 3'}
+
+function stitchCharts(){
+ const W=1100,HEAD=70;
+ let items=[['SCREENSHOT 1 - 15 MIN TIMEFRAME - DIRECTION',charts.m15],['SCREENSHOT 2 - 5 MIN TIMEFRAME - OB/FVG ZONE',charts.m5],['SCREENSHOT 3 - 1 MIN TIMEFRAME - BOS ENTRY',charts.m1]];
+ let heights=items.map(([t,img])=>HEAD+Math.round(W*img.height/img.width));
+ let canvas=document.createElement('canvas');canvas.width=W;canvas.height=heights.reduce((a,b)=>a+b,0);
+ let ctx=canvas.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+ let y=0;
+ items.forEach(([t,img],i)=>{
+  ctx.fillStyle='#082f49';ctx.fillRect(0,y,W,HEAD);
+  ctx.fillStyle='#22d3ee';ctx.font='bold 36px Arial';ctx.textAlign='center';ctx.fillText(t,W/2,y+46);
+  y+=HEAD;let h=heights[i]-HEAD;ctx.drawImage(img,0,y,W,h);y+=h;
+ });
+ return canvas.toDataURL('image/jpeg',0.85).split(',')[1];
+}
+
+async function getScan(mode,combined){
+ let body={mode:mode,symbol:'XAUUSD.M',lotSize:parseFloat(lotSize.value)||0.01,licenseKey:localStorage.getItem('licenseKey')||'',email:localStorage.getItem('licenseEmail')||'',note:'Image contains 3 labeled panels: screenshot 1 is 15min direction, screenshot 2 is 5min OB/FVG zone, screenshot 3 is 1min BOS. Analyze each panel separately, do not mix timeframes.'};
+ if(mode=='chart'){body.imageBase64=combined;body.image=combined;body.mimeType='image/jpeg'}
+ let r=await fetch(SCAN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ let d=await r.json().catch(()=>({}));
+ if(!r.ok||d.success===false)throw d.error||d.message||'Scan failed';
+ return d;
+}
+function num(v){return v==null||isNaN(v)?'--':Number(v).toFixed(2)}
+
+async function saveSignal(d,final,confidence,positions){
+ if(!/ENTER/i.test(final))return;
+ try{
+  await fetch(SIGNALS_URL,{method:'POST',headers:SBHEAD,body:JSON.stringify({
+   final:final,
+   confidence:isNaN(confidence)?null:Number(confidence),
+   positions:isNaN(positions)?null:Number(positions),
+   entry:d.entry||null,sl:d.sl||null,tp:d.tp||null,
+   lot_size:parseFloat(lotSize.value)||0.01,
+   direction:d.dir||d.direction||null,
+   zone:d.zoneName||d.zone||null,
+   analysis:d.analysis||null,
+   result:'PENDING'
+  })});
+  loadHistory();
+ }catch(e){}
+}
+async function loadHistory(){
+ try{
+  let r=await fetch(SIGNALS_URL+'?select=*&order=created_at.desc&limit=20',{headers:SBHEAD});
+  let rows=await r.json();
+  if(!Array.isArray(rows)||!rows.length){history.innerHTML='No ENTER signals yet';historyStats.textContent='Wins 0 • Losses 0 • Win rate --';return}
+  let wins=rows.filter(x=>x.result=='WIN').length;
+  let losses=rows.filter(x=>x.result=='LOSS').length;
+  let rate=(wins+losses)?Math.round(wins/(wins+losses)*100)+'%':'--';
+  historyStats.textContent='✅ Wins '+wins+' • ❌ Losses '+losses+' • Win rate '+rate;
+  history.innerHTML=rows.map(s=>'<div class="histItem"><b>'+s.final+'</b> '+(s.confidence??'--')+'%<br>Entry '+num(s.entry)+' | SL '+num(s.sl)+' | TP '+num(s.tp)+'<br>Lot '+(s.lot_size||'0.01')+' x '+(s.positions||1)+' positions<br>'+new Date(s.created_at).toLocaleString()+'<br><b>'+s.result+'</b><div class="histBtns"><button onclick="markResult(\''+s.id+'\',\'WIN\')">✅ WIN</button><button onclick="markResult(\''+s.id+'\',\'LOSS\')">❌ LOSS</button></div></div>').join('');
+ }catch(e){history.innerHTML='History load error'}
+}
+async function markResult(id,result){
+ await fetch(SIGNALS_URL+'?id=eq.'+id,{method:'PATCH',headers:SBHEAD,body:JSON.stringify({result:result})});
+ loadHistory();
+}
+
+function showResult(d){
+ let final=d.final||d.signal||d.action||d.decision||'WAIT';
+ let confidence=d.confidence??d.confidencePercent??'--';
+ let positions=d.positions??d.positionCount??d.positionsToOpen??d.trades??'--';
+ if(d.livePrice)price.textContent='$'+num(d.livePrice);
+ status.textContent='GIPS GOLD Strategy';
+ let html='<div class="final"><h2>'+final+'</h2>'
+ +'<p><b>Confidence: '+confidence+(confidence=='--'?'':'%')+'</b></p>'
+ +'<p><b>Positions to open: '+positions+'</b></p>'
+ +'<p>Lot size: '+(lotSize.value||'0.01')+' each</p>'
+ +'<p>1) 15min Direction: '+(d.dir||d.direction||'--')+'</p>'
+ +'<p>2) 5min Zone: '+(d.zoneName||d.zone||'--')+'</p>'
+ +'<p>3) 1min BOS: '+(d.bos?'YES ✓':'Not yet')+'</p>'
+ +(d.strategy?'<p>Strategy: '+d.strategy+'</p>':'')
+ +'<p>Entry: '+num(d.entry)+' | SL: '+num(d.sl)+' | TP: '+num(d.tp)+'</p>'
+ +(d.analysis?'<p>'+d.analysis+'</p>':'')+'</div>';
+ if(Array.isArray(d.timeframes))html+='<h3>⏰ 15min / 5min / 1min</h3>'+d.timeframes.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+(x.line||'')+'<br>Support '+num(x.sup)+' | Resistance '+num(x.res)+'<br>'+(x.fvg||'')+'<br>'+(x.ob||'')+'</p><hr>').join('');
+ chartResult.innerHTML=html;
+ signal.innerHTML='<p><b>'+final+'</b></p><p>Confidence: '+confidence+'% | Positions: '+positions+'</p>';
+ saveSignal(d,final,confidence,positions);
+ let id=final+'-'+d.entry;
+ if(/ENTER|BUY|SELL/i.test(final)&&!/WAIT/i.test(final)&&id!==lastAlert){lastAlert=id;if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);alert('🔥 '+final+'\nConfidence '+confidence+'%\nPositions '+positions+'\nEntry '+num(d.entry)+' | SL '+num(d.sl)+' | TP '+num(d.tp))}
+}
+async function analyzeChart(){
+ if(!charts.m15||!charts.m5||!charts.m1){chartResult.textContent='Upload all 3 first: screenshot 1 + 2 + 3';return}
+ chartResult.textContent='Gemini scanning 15min direction • 5min zone • 1min BOS...';
+ try{showResult(await getScan('chart',stitchCharts()))}catch(e){chartResult.textContent='Error: '+e}
+}
+async function checkSignal(){
+ let m=marketState();if(!m.open){signal.innerHTML='<h2>'+m.text+'</h2>';status.textContent='Market Closed';return}
+ signal.textContent='Scanning live gold...';
+ try{showResult(await getScan('live'))}catch(e){signal.textContent='Error: '+e}
+}
+async function loadEvent(){
+ try{
+  let r=await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
+  let all=await r.json();
+  let now=Date.now();
+  let ev=all.filter(x=>x.country=='USD'&&x.impact=='High'&&new Date(x.date).getTime()>now-30*60000).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
+  if(!ev){eventSignal.innerHTML='✅ No high-impact USD event coming this week';return}
+  let t=new Date(ev.date),mins=Math.round((t-now)/60000);
+  let f=parseFloat(ev.forecast),p=parseFloat(ev.previous);
+  let inverse=/unemployment|jobless claims/i.test(ev.title);
+  let bias='WAIT',conf=50,why='Forecast same as previous, no edge yet';
+  if(!isNaN(f)&&!isNaN(p)&&f!==p){
+   let usdStrong=inverse?f<p:f>p;
+   bias=usdStrong?'🔴 PRE-EVENT SELL GOLD':'🟢 PRE-EVENT BUY GOLD';
+   conf=Math.min(85,60+Math.round(Math.abs(f-p)/Math.max(Math.abs(p),0.1)*100));
+   why='Forecast '+(f>p?'higher':'lower')+' than previous = USD expected '+(usdStrong?'STRONG':'WEAK')+' = Gold '+(usdStrong?'DOWN':'UP');
+  }
+  let when=mins>60?'⏳ Signal activates 60 min before event':mins>=0?'🔥 SIGNAL ACTIVE NOW':'⚠️ Event just released, wait for reaction';
+  eventSignal.innerHTML='<div class="final"><h2>'+bias+'</h2><p><b>'+ev.title+'</b></p><p>📅 '+t.toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' SA time</p><p>⏰ '+(mins>=0?'In '+mins+' min':'Released '+Math.abs(mins)+' min ago')+'</p><p>Forecast: <b>'+(ev.forecast||'--')+'</b> | Previous: <b>'+(ev.previous||'--')+'</b></p><p><b>Confidence: '+conf+'%</b></p><p>'+why+'</p><p><b>'+when+'</b></p><p>⚠️ If actual result comes opposite to forecast, bias flips. Do not enter blindly at release spike.</p></div>';
+ }catch(e){eventSignal.innerHTML='Event load error, tap refresh'}
+}
+loadEvent();setInterval(loadEvent,60000);
+loadHistory();
+</script></body></html>
