@@ -34,6 +34,8 @@ hr{border:0;border-top:1px solid #155e75;margin:16px 0}
 .uploadIcon{width:60px;height:60px;margin:auto;border-radius:50%;background:#0c2a4a;color:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 0 25px rgba(56,189,248,.5)}
 .uploadTitle{font-weight:900;letter-spacing:1px;margin-top:14px;line-height:1.5}
 .uploadSub{color:#94a3b8;font-size:13px;margin-top:6px}
+.histItem{border:1px solid #155e75;border-radius:16px;padding:12px;margin:10px 0;background:rgba(2,6,23,.8);text-align:center}
+.histBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style></head><body>
 
 <div id="lock"><div class="card">
@@ -89,22 +91,32 @@ hr{border:0;border-top:1px solid #155e75;margin:16px 0}
 <div id="chartResult" style="text-align:center;margin-top:12px">Upload screenshot 1, then 2, then 3</div>
 </div>
 
+<div class="card" id="historyCard">
+<h2 style="text-align:center">📊 SIGNAL HISTORY</h2>
+<p id="historyStats" style="text-align:center;color:#22d3ee;font-weight:bold">Loading...</p>
+<div id="history">Loading...</div>
+<button onclick="loadHistory()">↻ REFRESH HISTORY</button>
+</div>
+
 <div id="settings" class="card hide"><h2>⚙️ Settings</h2>
-<p style="text-align:center">✅ Connected to killerbean-ai server<br>✋ Manual scan only<br>Gold only • XAUUSD.M<br>15min + 5min + 1min combined scan</p>
+<p style="text-align:center">✅ Connected to zeta-ai-v2 server<br>✋ Manual scan only<br>Gold only • XAUUSD.M<br>15min + 5min + 1min combined scan</p>
 <button onclick="showPage('home')">🏠 HOME</button>
 </div></div>
 
 <script>
-const SCAN_URL='https://vtxrocyidksnxptshnkq.supabase.co/functions/v1/killerbean-ai';
+const SCAN_URL='https://vtxrocyidksnxptshnkq.supabase.co/functions/v1/zeta-ai-v2';
+const SB_KEY='sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e';
+const SIGNALS_URL='https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/signals';
+const SBHEAD={apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'};
 let lastAlert='', charts={m15:null,m5:null,m1:null};
 
 async function unlock(){
  let e=prompt('Enter your email'); if(!e)return;
  msg.textContent='Checking...';
  try{
-  let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:'sb_publishable_QMB9ssAmLvtPuWn1oNUR0w_tWU0uh0e','Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});
+  let r=await fetch('https://vtxrocyidksnxptshnkq.supabase.co/rest/v1/rpc/validate_license',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_key:key.value.trim(),p_email:e.trim()})});
   let ok=await r.json();
-  if(ok===true){localStorage.setItem('licenseKey',key.value.trim());localStorage.setItem('licenseEmail',e.trim());lock.classList.add('hide');app.classList.remove('hide')}
+  if(ok===true){localStorage.setItem('licenseKey',key.value.trim());localStorage.setItem('licenseEmail',e.trim());lock.classList.add('hide');app.classList.remove('hide');loadHistory()}
   else msg.textContent='Wrong key or email';
  }catch(x){msg.textContent='Connection error'}
 }
@@ -169,6 +181,41 @@ async function getScan(mode,combined){
  return d;
 }
 function num(v){return v==null||isNaN(v)?'--':Number(v).toFixed(2)}
+
+async function saveSignal(d,final,confidence,positions){
+ if(!/ENTER/i.test(final))return;
+ try{
+  await fetch(SIGNALS_URL,{method:'POST',headers:SBHEAD,body:JSON.stringify({
+   final:final,
+   confidence:isNaN(confidence)?null:Number(confidence),
+   positions:isNaN(positions)?null:Number(positions),
+   entry:d.entry||null,sl:d.sl||null,tp:d.tp||null,
+   lot_size:parseFloat(lotSize.value)||0.01,
+   direction:d.dir||d.direction||null,
+   zone:d.zoneName||d.zone||null,
+   analysis:d.analysis||null,
+   result:'PENDING'
+  })});
+  loadHistory();
+ }catch(e){}
+}
+async function loadHistory(){
+ try{
+  let r=await fetch(SIGNALS_URL+'?select=*&order=created_at.desc&limit=20',{headers:SBHEAD});
+  let rows=await r.json();
+  if(!Array.isArray(rows)||!rows.length){history.innerHTML='No ENTER signals yet';historyStats.textContent='Wins 0 • Losses 0 • Win rate --';return}
+  let wins=rows.filter(x=>x.result=='WIN').length;
+  let losses=rows.filter(x=>x.result=='LOSS').length;
+  let rate=(wins+losses)?Math.round(wins/(wins+losses)*100)+'%':'--';
+  historyStats.textContent='✅ Wins '+wins+' • ❌ Losses '+losses+' • Win rate '+rate;
+  history.innerHTML=rows.map(s=>'<div class="histItem"><b>'+s.final+'</b> '+(s.confidence??'--')+'%<br>Entry '+num(s.entry)+' | SL '+num(s.sl)+' | TP '+num(s.tp)+'<br>Lot '+(s.lot_size||'0.01')+' x '+(s.positions||1)+' positions<br>'+new Date(s.created_at).toLocaleString()+'<br><b>'+s.result+'</b><div class="histBtns"><button onclick="markResult(\''+s.id+'\',\'WIN\')">✅ WIN</button><button onclick="markResult(\''+s.id+'\',\'LOSS\')">❌ LOSS</button></div></div>').join('');
+ }catch(e){history.innerHTML='History load error'}
+}
+async function markResult(id,result){
+ await fetch(SIGNALS_URL+'?id=eq.'+id,{method:'PATCH',headers:SBHEAD,body:JSON.stringify({result:result})});
+ loadHistory();
+}
+
 function showResult(d){
  let final=d.final||d.signal||d.action||d.decision||'WAIT';
  let confidence=d.confidence??d.confidencePercent??'--';
@@ -188,6 +235,7 @@ function showResult(d){
  if(Array.isArray(d.timeframes))html+='<h3>⏰ 15min / 5min / 1min</h3>'+d.timeframes.map(x=>'<p><b>'+x.name+': '+x.trend+'</b><br>'+(x.line||'')+'<br>Support '+num(x.sup)+' | Resistance '+num(x.res)+'<br>'+(x.fvg||'')+'<br>'+(x.ob||'')+'</p><hr>').join('');
  chartResult.innerHTML=html;
  signal.innerHTML='<p><b>'+final+'</b></p><p>Confidence: '+confidence+'% | Positions: '+positions+'</p>';
+ saveSignal(d,final,confidence,positions);
  let id=final+'-'+d.entry;
  if(/ENTER|BUY|SELL/i.test(final)&&!/WAIT/i.test(final)&&id!==lastAlert){lastAlert=id;if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);alert('🔥 '+final+'\nConfidence '+confidence+'%\nPositions '+positions+'\nEntry '+num(d.entry)+' | SL '+num(d.sl)+' | TP '+num(d.tp))}
 }
@@ -201,4 +249,5 @@ async function checkSignal(){
  signal.textContent='Scanning live gold...';
  try{showResult(await getScan('live'))}catch(e){signal.textContent='Error: '+e}
 }
+loadHistory();
 </script></body></html>
