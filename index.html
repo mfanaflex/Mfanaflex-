@@ -53,9 +53,10 @@ hr{border:0;border-top:1px solid #155e75;margin:16px 0}
 <div class="label">LIVE GOLD PRICE • XAU/USD</div>
 <div id="price" class="price">--</div>
 <p style="text-align:center">Status: <b id="status">Ready</b></p>
-<div class="actions">
+<div class="actions" style="grid-template-columns:1fr 1fr 72px 1fr;gap:8px">
+<button onclick="loadEvent();document.getElementById('eventCard').scrollIntoView()">📰 NEWS</button>
 <button onclick="document.getElementById('sessions').scrollIntoView()">🕐 TIME</button>
-<button class="play" onclick="checkSignal()">▶</button>
+<button class="play" style="width:72px;height:72px" onclick="checkSignal()">▶</button>
 <button onclick="document.getElementById('home').scrollIntoView()">📈 SCAN</button>
 </div>
 <div id="signal" style="text-align:center">Tap ▶ when YOU want live scan</div>
@@ -207,16 +208,17 @@ async function saveSignal(d,final,confidence,positions){
  }catch(e){}
 }
 async function loadHistory(){
+ let histEl=document.getElementById('history');
  try{
   let r=await fetch(SIGNALS_URL+'?select=*&order=created_at.desc&limit=20',{headers:SBHEAD});
   let rows=await r.json();
-  if(!Array.isArray(rows)||!rows.length){history.innerHTML='No ENTER signals yet';historyStats.textContent='Wins 0 • Losses 0 • Win rate --';return}
+  if(!Array.isArray(rows)||!rows.length){histEl.innerHTML='No ENTER signals yet';historyStats.textContent='Wins 0 • Losses 0 • Win rate --';return}
   let wins=rows.filter(x=>x.result=='WIN').length;
   let losses=rows.filter(x=>x.result=='LOSS').length;
   let rate=(wins+losses)?Math.round(wins/(wins+losses)*100)+'%':'--';
   historyStats.textContent='✅ Wins '+wins+' • ❌ Losses '+losses+' • Win rate '+rate;
-  history.innerHTML=rows.map(s=>'<div class="histItem"><b>'+s.final+'</b> '+(s.confidence??'--')+'%<br>Entry '+num(s.entry)+' | SL '+num(s.sl)+' | TP '+num(s.tp)+'<br>Lot '+(s.lot_size||'0.01')+' x '+(s.positions||1)+' positions<br>'+new Date(s.created_at).toLocaleString()+'<br><b>'+s.result+'</b><div class="histBtns"><button onclick="markResult(\''+s.id+'\',\'WIN\')">✅ WIN</button><button onclick="markResult(\''+s.id+'\',\'LOSS\')">❌ LOSS</button></div></div>').join('');
- }catch(e){history.innerHTML='History load error'}
+  histEl.innerHTML=rows.map(s=>'<div class="histItem"><b>'+s.final+'</b> '+(s.confidence??'--')+'%<br>Entry '+num(s.entry)+' | SL '+num(s.sl)+' | TP '+num(s.tp)+'<br>Lot '+(s.lot_size||'0.01')+' x '+(s.positions||1)+' positions<br>'+new Date(s.created_at).toLocaleString()+'<br><b>'+s.result+'</b><div class="histBtns"><button onclick="markResult(\''+s.id+'\',\'WIN\')">✅ WIN</button><button onclick="markResult(\''+s.id+'\',\'LOSS\')">❌ LOSS</button></div></div>').join('');
+ }catch(e){histEl.innerHTML='History load error'}
 }
 async function markResult(id,result){
  await fetch(SIGNALS_URL+'?id=eq.'+id,{method:'PATCH',headers:SBHEAD,body:JSON.stringify({result:result})});
@@ -257,25 +259,27 @@ async function checkSignal(){
  try{showResult(await getScan('live'))}catch(e){signal.textContent='Error: '+e}
 }
 async function loadEvent(){
- try{
-  let r=await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
-  let all=await r.json();
-  let now=Date.now();
-  let ev=all.filter(x=>x.country=='USD'&&x.impact=='High'&&new Date(x.date).getTime()>now-30*60000).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
-  if(!ev){eventSignal.innerHTML='✅ No high-impact USD event coming this week';return}
-  let t=new Date(ev.date),mins=Math.round((t-now)/60000);
-  let f=parseFloat(ev.forecast),p=parseFloat(ev.previous);
-  let inverse=/unemployment|jobless claims/i.test(ev.title);
-  let bias='WAIT',conf=50,why='Forecast same as previous, no edge yet';
-  if(!isNaN(f)&&!isNaN(p)&&f!==p){
-   let usdStrong=inverse?f<p:f>p;
-   bias=usdStrong?'🔴 PRE-EVENT SELL GOLD':'🟢 PRE-EVENT BUY GOLD';
-   conf=Math.min(85,60+Math.round(Math.abs(f-p)/Math.max(Math.abs(p),0.1)*100));
-   why='Forecast '+(f>p?'higher':'lower')+' than previous = USD expected '+(usdStrong?'STRONG':'WEAK')+' = Gold '+(usdStrong?'DOWN':'UP');
-  }
-  let when=mins>60?'⏳ Signal activates 60 min before event':mins>=0?'🔥 SIGNAL ACTIVE NOW':'⚠️ Event just released, wait for reaction';
-  eventSignal.innerHTML='<div class="final"><h2>'+bias+'</h2><p><b>'+ev.title+'</b></p><p>📅 '+t.toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' SA time</p><p>⏰ '+(mins>=0?'In '+mins+' min':'Released '+Math.abs(mins)+' min ago')+'</p><p>Forecast: <b>'+(ev.forecast||'--')+'</b> | Previous: <b>'+(ev.previous||'--')+'</b></p><p><b>Confidence: '+conf+'%</b></p><p>'+why+'</p><p><b>'+when+'</b></p><p>⚠️ If actual result comes opposite to forecast, bias flips. Do not enter blindly at release spike.</p></div>';
- }catch(e){eventSignal.innerHTML='Event load error, tap refresh'}
+ eventSignal.innerHTML='Loading events...';
+ let src='https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+ let urls=['https://api.allorigins.win/raw?url='+encodeURIComponent(src),'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(src),src];
+ let all=null;
+ for(let u of urls){try{let r=await fetch(u);let d=await r.json();if(Array.isArray(d)){all=d;break}}catch(e){}}
+ if(!all){eventSignal.innerHTML='Event load error, tap refresh';return}
+ let now=Date.now();
+ let ev=all.filter(x=>x.country=='USD'&&x.impact=='High'&&new Date(x.date).getTime()>now-30*60000).sort((a,b)=>new Date(a.date)-new Date(b.date))[0];
+ if(!ev){eventSignal.innerHTML='✅ No high-impact USD event coming this week';return}
+ let t=new Date(ev.date),mins=Math.round((t-now)/60000);
+ let f=parseFloat(ev.forecast),p=parseFloat(ev.previous);
+ let inverse=/unemployment|jobless claims/i.test(ev.title);
+ let bias='WAIT',conf=50,why='Forecast same as previous, no edge yet';
+ if(!isNaN(f)&&!isNaN(p)&&f!==p){
+  let usdStrong=inverse?f<p:f>p;
+  bias=usdStrong?'🔴 PRE-EVENT SELL GOLD':'🟢 PRE-EVENT BUY GOLD';
+  conf=Math.min(85,60+Math.round(Math.abs(f-p)/Math.max(Math.abs(p),0.1)*100));
+  why='Forecast '+(f>p?'higher':'lower')+' than previous = USD expected '+(usdStrong?'STRONG':'WEAK')+' = Gold '+(usdStrong?'DOWN':'UP');
+ }
+ let when=mins>60?'⏳ Signal activates 60 min before event':mins>=0?'🔥 SIGNAL ACTIVE NOW':'⚠️ Event just released, wait for reaction';
+ eventSignal.innerHTML='<div class="final"><h2>'+bias+'</h2><p><b>'+ev.title+'</b></p><p>📅 '+t.toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' SA time</p><p>⏰ '+(mins>=0?'In '+mins+' min':'Released '+Math.abs(mins)+' min ago')+'</p><p>Forecast: <b>'+(ev.forecast||'--')+'</b> | Previous: <b>'+(ev.previous||'--')+'</b></p><p><b>Confidence: '+conf+'%</b></p><p>'+why+'</p><p><b>'+when+'</b></p><p>⚠️ If actual result comes opposite to forecast, bias flips. Do not enter blindly at release spike.</p></div>';
 }
 loadEvent();setInterval(loadEvent,60000);
 loadHistory();
